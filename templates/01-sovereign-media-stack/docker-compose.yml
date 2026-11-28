@@ -1,0 +1,41 @@
+services:
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    container_name: family-audiobookshelf
+    restart: unless-stopped
+    ports:
+      - "${BIND_IP:-127.0.0.1}:13378:80"
+    volumes:
+      - ${MEDIA_ROOT:-./media}/Audiobooks:/audiobooks
+      - ${MEDIA_ROOT:-./media}/Books:/books:ro
+      - ${MEDIA_ROOT:-./media}/KidsBooks:/kids-books:ro
+      - ${MEDIA_ROOT:-./media}/Podcasts:/podcasts
+      - ${MEDIA_ROOT:-./media}/KidsPodcasts:/kids-podcasts:ro
+      - ./config/audiobookshelf/config:/config
+      - ./config/audiobookshelf/metadata:/metadata
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: family-jellyfin
+    restart: unless-stopped
+    ports:
+      - "${BIND_IP:-127.0.0.1}:8096:8096"
+    volumes:
+      - ./config/jellyfin/config:/config
+      - ./config/jellyfin/cache:/cache
+      - ${VIDEO_ROOT:-./media/Movies}:/media/movies:ro
+      - ${MUSIC_ROOT:-./media/Music}:/media/music:ro
+
+  calibre-web:
+    image: lscr.io/linuxserver/calibre-web:latest
+    container_name: family-calibre-web
+    restart: unless-stopped
+    ports:
+      - "${BIND_IP:-127.0.0.1}:8083:8083"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ:-America/Chicago}
+    volumes:
+      - ./config/calibre-web:/config
+      - ${CALIBRE_LIB:-./media/CalibreLibrary}:/books:ro

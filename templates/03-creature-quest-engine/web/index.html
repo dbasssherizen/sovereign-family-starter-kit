@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <title>Wild Bass Brothers: Creature Power!</title>
+  <style>
+    :root {
+      --astryx-surface: #FAF8F4;
+      --astryx-card: #FFFFFF;
+      --astryx-ink: #1C1917;
+      --astryx-muted: #57534E;
+      --astryx-baldwin: #1D6F7A;
+      --astryx-baldwin-bright: #0EA5E9;
+      --astryx-ailey: #2D5A3D;
+      --astryx-ailey-bright: #22C55E;
+      --astryx-amber: #D97706;
+      --astryx-border: #E5E0D6;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #0F172A; color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #gameShell {
+      position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
+    }
+    canvas#gameCanvas {
+      display: block; width: 100%; height: 100%; touch-action: none;
+    }
+
+    /* Top HUD — Unified Frosted-Glass Floating Header (Balanced, Zero Truncation) */
+    .hud-top {
+      position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 10px; right: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255,255,255,0.22); border-radius: 999px;
+      padding: 5px 7px; box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+      pointer-events: auto; z-index: 20; max-width: 760px; margin: 0 auto;
+    }
+    .hud-group {
+      display: flex; align-items: center; gap: 5px; min-width: 0;
+    }
+    .hud-pill {
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 999px; height: 32px; padding: 0 11px;
+      font-size: 12px; font-weight: 800; color: #F8FAFC;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      white-space: nowrap;
+    }
+    .hud-btn {
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+      color: #FFFFFF; border-radius: 999px; height: 32px; min-width: 32px; padding: 0 9px;
+      font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+    .hud-btn.icon-only { width: 32px; padding: 0; font-size: 14px; }
+    .hud-btn:active { transform: scale(0.93); background: rgba(255,255,255,0.28); }
+    .hud-btn:focus-visible, .ctrl-btn:focus-visible, .disc-btn:focus-visible, .big-btn:focus-visible, .mission-card:focus-visible {
+      outline: 2.5px solid #FDE047; outline-offset: 2px;
+    }
+    .hud-btn, .disc-btn, .big-btn, .mission-card { touch-action: manipulation; }
+
+    /* Creature Power Banner Flash */
+    #powerBanner {
+      position: absolute; top: calc(env(safe-area-inset-top, 0px) + 56px); left: 50%; transform: translateX(-50%) scale(0.92);
+      background: linear-gradient(135deg, #0EA5E9, #22C55E);
+      color: #FFFFFF; padding: 7px 18px; border-radius: 999px;
+      font-weight: 900; font-size: 13.5px; letter-spacing: 0.02em;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35); border: 2px solid rgba(255,255,255,0.9);
+      opacity: 0; pointer-events: none; z-index: 25; white-space: nowrap; max-width: 92vw;
+      overflow: hidden; text-overflow: ellipsis;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #powerBanner.show { opacity: 1; transform: translateX(-50%) scale(1); }
+
+    /* Bottom Control Deck — Symmetrical Ergonomic Gamepad Dock */
+    .hud-bottom {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 8px 14px calc(env(safe-area-inset-bottom, 0px) + 12px);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.78) 20%, rgba(15, 23, 42, 0.96) 100%);
+      display: flex; flex-direction: column; gap: 10px;
+      pointer-events: none; z-index: 20;
+    }
+    .belt-row {
+      display: flex; justify-content: center; align-items: center;
+      pointer-events: none;
+    }
+    .thumb-row {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+      width: 100%; max-width: 680px; margin: 0 auto; pointer-events: none;
+    }
+    .ctrl-pad {
+      display: flex; pointer-events: auto; align-items: flex-end;
+    }
+    .dpad-col {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .dpad-lr {
+      display: flex; gap: 12px;
+    }
+    .action-cluster {
+      display: flex; align-items: flex-end; gap: 10px;
+    }
+    .action-stack {
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+    }
+    .ctrl-btn {
+      width: 54px; height: 54px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.38);
+      background: rgba(30, 41, 59, 0.92); backdrop-filter: blur(8px);
+      color: #FFFFFF; font-size: 19px; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none;
+      box-shadow: 0 5px 14px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.22);
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+    .ctrl-btn:active, .ctrl-btn.pressed {
+      transform: scale(0.91); filter: brightness(1.18);
+    }
+    .ctrl-btn.climb { background: linear-gradient(180deg, #10B981, #047857); width: 46px; height: 46px; font-size: 15px; }
+    .ctrl-btn.jump { background: linear-gradient(180deg, #22C55E, #15803D); width: 64px; height: 64px; font-size: 13px; letter-spacing: 0.03em; }
+    .ctrl-btn.action { background: linear-gradient(180deg, #F59E0B, #B45309); width: 56px; height: 56px; font-size: 11px; letter-spacing: 0.02em; }
+    .ctrl-btn.dodge { background: linear-gradient(180deg, #8B5CF6, #6D28D9); width: 46px; height: 46px; font-size: 10px; letter-spacing: 0.02em; }
+
+    .power-belt {
+      display: inline-flex; gap: 6px; pointer-events: auto; align-items: center; justify-content: center;
+      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px);
+      padding: 5px 9px; border-radius: 999px;
+      border: 1.5px solid rgba(255,255,255,0.24);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.38);
+      max-width: 96vw;
+    }
+    .disc-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.32);
+      background: rgba(51, 65, 85, 0.9); color: #FFFFFF;
+      font-size: 17px; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; position: relative; flex-shrink: 0;
+      transition: transform 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .disc-btn.locked { opacity: 0.46; border-style: dashed; filter: grayscale(0.85); }
+    .disc-btn.active {
+      border-color: #FDE047; transform: scale(1.16);
+      box-shadow: 0 0 16px rgba(253, 224, 71, 0.85);
+      background: linear-gradient(135deg, #0EA5E9, #22C55E);
+    }
+
+    /* Overlay Screens (Title, Fact Card, Victory, Journal) */
+    .overlay {
+      position: absolute; inset: 0; z-index: 40;
+      background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+      overflow-y: auto;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      background: var(--astryx-surface); color: var(--astryx-ink);
+      border-radius: 22px; max-width: 680px; width: 100%;
+      padding: 20px; border: 2px solid var(--astryx-border);
+      box-shadow: 0 18px 48px rgba(0,0,0,0.45);
+      max-height: 92vh; overflow-y: auto;
+    }
+    .hero-img {
+      width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px;
+      border: 2px solid var(--astryx-border); margin-bottom: 14px; display: block;
+      background: linear-gradient(135deg, #0EA5E9, #22C55E);
+    }
+    .card h1, .card h2 {
+      font-family: Georgia, serif; margin: 0 0 6px; color: var(--astryx-ailey);
+      line-height: 1.2;
+    }
+    .card p { margin: 0 0 12px; color: var(--astryx-muted); font-size: 15px; line-height: 1.5; }
+    .mission-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px; margin: 14px 0;
+    }
+    .mission-card {
+      background: #FFFFFF; border: 2px solid var(--astryx-border); border-radius: 14px;
+      padding: 12px; cursor: pointer; text-align: left;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .mission-card:hover, .mission-card:active {
+      transform: translateY(-2px); border-color: var(--astryx-baldwin);
+    }
+    .mission-card .m-title { font-weight: 800; font-size: 15px; color: var(--astryx-ink); }
+    .mission-card .m-sub { font-size: 12.5px; color: var(--astryx-muted); margin-top: 3px; }
+    .mission-card .m-star { font-size: 13px; font-weight: 800; color: var(--astryx-amber); margin-top: 6px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .big-btn {
+      background: linear-gradient(180deg, #2D5A3D, #1E422B); color: #FFFFFF; border: 0; border-radius: 14px;
+      padding: 13px 22px; font-size: 15.5px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(45, 90, 61, 0.3); flex: 1 1 auto; text-align: center;
+    }
+    .big-btn.blue { background: linear-gradient(180deg, #1D6F7A, #15525B); }
+    .big-btn.soft { background: #EBF3EE; color: #2D5A3D; box-shadow: none; }
+    .disc-hero-badge {
+      width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 38px;
+      border: 4px solid #FFFFFF; box-shadow: 0 8px 22px rgba(0,0,0,0.22);
+    }
+    .fact-box {
+      background: #EBF3EE; border-left: 4px solid var(--astryx-ailey);
+      padding: 12px 14px; border-radius: 10px; margin: 10px 0;
+      font-size: 14.5px; color: var(--astryx-ink);
+    }
+    .journal-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px; margin-top: 10px;
+    }
+    .journal-item {
+      background: #FFFFFF; border: 1.5px solid var(--astryx-border);
+      border-radius: 12px; padding: 12px;
+    }
+    @media (max-width: 580px) {
+      .ctrl-btn { width: 48px; height: 48px; font-size: 18px; }
+      .ctrl-btn.jump, .ctrl-btn.action { width: 54px; height: 54px; font-size: 12px; }
+      .disc-btn { width: 38px; height: 38px; font-size: 18px; }
+      .hud-pill { font-size: 11.5px; padding: 5px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="gameShell">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud-top">
+      <div class="hud-group">
+        <button class="hud-btn icon-only" id="menuBtn" type="button" title="Missions">☰</button>
+        <button class="hud-btn" id="brotherPill" type="button" title="Tap to swap Baldwin & Ailey">🔵 Baldwin</button>
+      </div>
+      <div class="hud-pill" id="missionPill">Savanna</div>
+      <div class="hud-group">
+        <button class="hud-btn" id="coopBtn" type="button" title="Toggle 1P or 2P Co-Op">1P</button>
+        <button class="hud-btn icon-only" id="journalBtn" type="button" title="Creature Power Journal">📓</button>
+        <button class="hud-btn icon-only" id="muteBtn" type="button" title="Mute / Unmute">🔊</button>
+      </div>
+    </div>
+
+    <div id="powerBanner">⚡ ACTIVATE CREATURE POWER!</div>
+
+    <div class="hud-bottom">
+      <div class="belt-row">
+        <div class="power-belt" aria-label="Creature Power Belt">
+          <button class="disc-btn locked" data-power="cheetah" title="1: Cheetah Dash">🐆</button>
+          <button class="disc-btn locked" data-power="falcon" title="2: Peregrine Falcon Fly">🦅</button>
+          <button class="disc-btn locked" data-power="octopus" title="3: Octopus Swim & Squeeze">🐙</button>
+          <button class="disc-btn locked" data-power="beaver" title="4: Beaver Bridge Builder">🦫</button>
+          <button class="disc-btn locked" data-power="gecko" title="5: Gecko Wall Climb">🦎</button>
+          <button class="disc-btn locked" data-power="eel" title="6: Electric Eel Bio-Zap">⚡</button>
+          <button class="disc-btn locked" data-power="kangaroo" title="7: Red Kangaroo Mega-Leap">🦘</button>
+          <button class="disc-btn locked" data-power="trex" title="8: T-Rex Dino Stomp">🦖</button>
+        </div>
+      </div>
+
+      <div class="thumb-row">
+        <div class="ctrl-pad">
+          <div class="dpad-col">
+            <button class="ctrl-btn climb" id="btnUp" aria-label="Climb or Swim Up" title="Climb Vines / Swim Up">▲</button>
+            <div class="dpad-lr">
+              <button class="ctrl-btn" id="btnLeft" aria-label="Move Left">◀</button>
+              <button class="ctrl-btn" id="btnRight" aria-label="Move Right">▶</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ctrl-pad">
+          <div class="action-cluster">
+            <div class="action-stack">
+              <button class="ctrl-btn dodge" id="btnDodge" aria-label="Dodge Roll">DODGE</button>
+              <button class="ctrl-btn action" id="btnAction" aria-label="Creature Power Action">POWER</button>
+            </div>
+            <button class="ctrl-btn jump" id="btnJump" aria-label="Jump or Fly">JUMP</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title / Mission Select Overlay -->
+    <div class="overlay" id="titleOverlay">
+      <div class="card">
+        <img class="hero-img" src="./bass_bros_hero.jpg" alt="Creature Power Wildlife Adventure" onerror="this.style.display='none'" />
+        <h1 id="gameTitleHeading">🐾 Wild Bass Brothers: Creature Power!</h1>
+        <p id="gameTagline">Join <strong>Baldwin</strong> (Cobalt Vest) &amp; <strong>Ailey</strong> (Emerald Vest) on wildlife rescue missions! Scan creatures to unlock real-science <strong>Creature Power Discs</strong>, earn 3-Star Passport Mastery, and unlock Season 3 Extreme Frontiers.</p>
+        <div id="passportSummaryBar" style="background:#EBF3EE;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:700;color:#2D5A3D;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+          <span id="starsSummary">⭐ 0 / 24 Stars</span>
+          <span id="seasonSummary">Season 3 Backlog: Complete 3 missions to unlock!</span>
+        </div>
+        <div class="mission-grid" id="missionGrid"></div>
+        <div class="btn-row">
+          <button class="big-btn" id="playFirstBtn" type="button">▶ Play Mission 1</button>
+          <button class="big-btn soft" id="openJournalTitleBtn" type="button">📓 Explorer Passport</button>
+          <button class="big-btn soft" id="customizeNamesBtn" type="button" style="display:none;">✏️ Customize Names</button>
+        </div>
+        <p style="font-size:12.5px;margin-top:10px;margin-bottom:0;">
+          <strong>Controls:</strong> Touch buttons • Keyboard (<code>←→/AD</code> move, <code>Space</code> jump, <code>E/Shift</code> power, <code>Q</code> swap, <code>1-8</code> discs) • Bluetooth Gamepad
+        </p>
+      </div>
+    </div>
+
+    <!-- Discovery / Victory / Journal Modal -->
+    <div class="overlay hidden" id="modalOverlay">
+      <div class="card" id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // --- Web Audio Synthesized SFX (100% offline, zero external files) ---
+      let audioCtx = null;
+      let muted = false;
+      function ensureAudio() {
+        if (muted) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+      function playTone(freq, dur, type = 'triangle', gainVal = 0.14, delay = 0) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const t = ac.currentTime + delay;
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(gainVal, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g); g.connect(ac.destination);
+        osc.start(t); osc.stop(t + dur);
+      }
+      const sfx = {
+        jump: () => { playTone(320, 0.12, 'sine', 0.13); playTone(520, 0.12, 'sine', 0.11, 0.05); },
+        power: () => { [440, 554, 659, 880].forEach((f, i) => playTone(f, 0.18, 'triangle', 0.14, i * 0.06)); },
+        dash: () => { playTone(220, 0.15, 'sawtooth', 0.1); playTone(660, 0.14, 'triangle', 0.1, 0.04); },
+        wood: () => { playTone(160, 0.14, 'square', 0.12); playTone(240, 0.12, 'triangle', 0.12, 0.06); },
+        smash: () => { playTone(110, 0.2, 'sawtooth', 0.16); playTone(75, 0.22, 'square', 0.12, 0.05); },
+        swap: () => { playTone(520, 0.1, 'sine', 0.1); playTone(680, 0.12, 'sine', 0.1, 0.06); },
+        win: () => { [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.28, 'triangle', 0.16, i * 0.11)); },
+        zap: () => { [880, 1180, 620, 1320].forEach((f, i) => playTone(f, 0.08, 'sawtooth', 0.11, i * 0.03)); },
+      };
+
+      // --- Spoken Audio Narration (Great for Ailey PreK-K!) ---
+      function speak(text) {
+        if (muted || hiddenByHub || !window.speechSynthesis) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.rate = 0.96;
+          u.pitch = 1.08;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      // --- 8 Creature Power Definitions (Episode 1 + Episode 2) ---
+      const POWERS = {
+        cheetah: {
+          id: 'cheetah', name: 'Cheetah Power', emoji: '🐆', color: '#F59E0B',
+          verb: 'Super Sprint & Log Smash (Press DASH)',
+          fact: 'Cheetahs accelerate from 0 to 60 miles per hour in just 3 seconds! Their claws grip dirt like soccer cleats.'
+        },
+        falcon: {
+          id: 'falcon', name: 'Peregrine Falcon Power', emoji: '🦅', color: '#38BDF8',
+          verb: 'Tap FLY to flap upward, hold to soar!',
+          fact: 'The Peregrine Falcon is the fastest animal on Earth, reaching over 200 miles per hour in a dive!'
+        },
+        octopus: {
+          id: 'octopus', name: 'Giant Pacific Octopus', emoji: '🐙', color: '#F97316',
+          verb: 'Tunnel Squeeze & Turbo Swim Jet',
+          fact: 'Octopuses have 3 hearts, 9 brains, and zero bones, so they can squeeze through tiny rocky caves!'
+        },
+        beaver: {
+          id: 'beaver', name: 'Beaver Engineer Power', emoji: '🦫', color: '#A16207',
+          verb: 'Build Sturdy Log Bridges (Press BRIDGE)',
+          fact: 'Beavers are master ecosystem engineers whose dams create rich wetland habitats for hundreds of species!'
+        },
+        gecko: {
+          id: 'gecko', name: 'Gecko Wall-Climb Power', emoji: '🦎', color: '#16A34A',
+          verb: 'Stick & Climb Straight Up Any Cliff Wall!',
+          fact: 'Geckos have millions of microscopic toe hairs called setae that let them climb smooth stone and glass!'
+        },
+        eel: {
+          id: 'eel', name: 'Electric Eel Power', emoji: '⚡', color: '#EAB308',
+          verb: 'Bio-Zap Robo-Drones & Electric Gates (Press ZAP)',
+          fact: 'Electric eels generate up to 860 volts of electricity using specialized cells called electrocytes!'
+        },
+        kangaroo: {
+          id: 'kangaroo', name: 'Red Kangaroo Power', emoji: '🦘', color: '#DC2626',
+          verb: 'Mega-Spring Super-Leap up to Sky Cliffs!',
+          fact: 'Red kangaroos have giant elastic Achilles tendons that work like pogo sticks — jumping up to 25 feet in a single bound!'
+        },
+        trex: {
+          id: 'trex', name: 'T-Rex Dino Power', emoji: '🦖', color: '#7C3AED',
+          verb: 'Seismic Dino Stomp smashes boulders & drones (Press STOMP)',
+          fact: 'Tyrannosaurus rex had the strongest bite force of any land animal ever — over 12,800 pounds!'
+        }
+      };
+
+      // --- Brand Configuration & Dynamic Content Pack Loader (Family Edition vs. Shareable Template) ---
+      let BRAND = {
+        gameTitle: 'Wild Bass Brothers: Creature Power!',
+        teamName: 'Wild Bass Brothers',
+        hero1Name: 'Baldwin',
+        hero2Name: 'Ailey',
+        allowNameCustomization: false,
+        enableTailnetSync: false,
+        tagline: ''
+      };
+      const NAME_KEY = 'creature_power_custom_names_v1';
+      function applyBrandUI() {
+        document.title = BRAND.gameTitle;
+        const h = document.getElementById('gameTitleHeading');
+        if (h) h.textContent = '🐾 ' + BRAND.gameTitle;
+        const tg = document.getElementById('gameTagline');
+        if (tg && BRAND.tagline) tg.textContent = BRAND.tagline;
+        const custBtn = document.getElementById('customizeNamesBtn');
+        if (custBtn) custBtn.style.display = BRAND.allowNameCustomization ? 'inline-flex' : 'none';
+        updateBeltUI();
+      }
+      function heroName(key) {
+        return key === 'baldwin' ? BRAND.hero1Name : BRAND.hero2Name;
+      }
+
+      // --- Persistent Progress (v2: 3-Star Mastery, Season 3 Backlog Unlock, Optional Tailnet Sync) ---
+      const SAVE_KEY = 'wild_bass_brothers_save_v1';
+      let save = { unlocked: [], completed: [], stars: {}, season3Unlocked: false };
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) save = Object.assign(save, JSON.parse(raw));
+        if (!save.stars) save.stars = {};
+      } catch (e) {}
+      function persistSave() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+        if (BRAND.enableTailnetSync) {
+          fetch('/api/progress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(save)
+          }).catch(() => {});
+        }
+      }
+      function isSeason3Open() {
+        return Boolean(save.season3Unlocked) || (save.completed.length >= 3);
+      }
+
+      // --- Missions (Loaded dynamically from content_packs.json with built-in offline fallback) ---
+      let MISSIONS = [
+        {
+          id: 0,
+          name: 'Savanna Sunburst',
+          subtitle: 'Rescue the Lost Cheetah Cub',
+          rescueName: 'Baby Cheetah Cub',
+          rescueEmoji: '🐆',
+          skyTop: '#38BDF8', skyBot: '#FEF3C7', groundCol: '#D97706', grassCol: '#65A30D',
+          worldW: 2600,
+          platforms: [
+            { x: 0, y: 420, w: 660, h: 180 },
+            { x: 820, y: 420, w: 580, h: 180 },
+            { x: 1460, y: 360, w: 300, h: 240 },
+            { x: 1840, y: 420, w: 760, h: 180 },
+            { x: 1020, y: 300, w: 180, h: 26 },
+          ],
+          hazards: [
+            { x: 660, y: 448, w: 160, h: 152, kind: 'water' },
+            { x: 1760, y: 448, w: 80, h: 152, kind: 'water' },
+          ],
+          vines: [
+            { x: 995, y: 290, w: 28, h: 132 },
+            { x: 1435, y: 350, w: 28, h: 80 },
+          ],
+          barriers: [
+            { x: 1560, y: 240, w: 38, h: 120, broken: false, needs: 'cheetah' },
+            { x: 2080, y: 300, w: 38, h: 120, broken: false, needs: 'cheetah' },
+          ],
+          tunnels: [],
+          discs: [
+            { x: 420, y: 365, power: 'beaver', taken: false },
+            { x: 1100, y: 245, power: 'cheetah', taken: false },
+          ],
+          goal: { x: 2380, y: 360 },
+          spawn: { x: 80, y: 340 }
+        },
+        {
+          id: 1,
+          name: 'Kelp & Coral Cove',
+          subtitle: 'Free the Trapped Sea Otter Pup',
+          rescueName: 'Sea Otter Pup',
+          rescueEmoji: '🦦',
+          skyTop: '#0284C7', skyBot: '#BAE6FD', groundCol: '#0F766E', grassCol: '#14B8A6',
+          worldW: 2700,
+          platforms: [
+            { x: 0, y: 420, w: 680, h: 180 },
+            { x: 680, y: 420, w: 420, h: 180 },
+            { x: 1380, y: 380, w: 460, h: 220 },
+            { x: 2100, y: 350, w: 600, h: 250 },
+            { x: 840, y: 270, w: 220, h: 28 },
+          ],
+          hazards: [
+            { x: 1100, y: 442, w: 280, h: 158, kind: 'water' },
+            { x: 1840, y: 442, w: 260, h: 158, kind: 'water' },
+          ],
+          vines: [
+            { x: 818, y: 264, w: 28, h: 158 },
+            { x: 1365, y: 374, w: 28, h: 80 },
+            { x: 2085, y: 344, w: 28, h: 110 },
+          ],
+          barriers: [],
+          tunnels: [
+            // Low coral ceiling requiring Octopus Squeeze!
+            { x: 740, y: 290, w: 260, h: 98 },
+          ],
+          discs: [
+            { x: 460, y: 365, power: 'octopus', taken: false },
+            { x: 1020, y: 365, power: 'falcon', taken: false },
+          ],
+          goal: { x: 2440, y: 290 },
+          spawn: { x: 80, y: 340 }
+        },
+        {
+          id: 2,
+          name: 'Redwood Sky-Canopy',
+          subtitle: 'Rescue the Red Panda Kit (All 4 Powers!)',
+          rescueName: 'Red Panda Kit',
+          rescueEmoji: '🦊',
+          skyTop: '#1E3A8A', skyBot: '#FDBA74', groundCol: '#78350F', grassCol: '#15803D',
+          worldW: 3000,
+          platforms: [
+            { x: 0, y: 430, w: 560, h: 170 },
+            { x: 740, y: 430, w: 520, h: 170 },
+            { x: 1260, y: 430, w: 460, h: 170 },
+            { x: 2040, y: 360, w: 360, h: 240 },
+            { x: 2560, y: 290, w: 440, h: 310 },
+          ],
+          hazards: [
+            { x: 560, y: 452, w: 180, h: 148, kind: 'water' },
+            { x: 1720, y: 452, w: 320, h: 148, kind: 'water' },
+            { x: 2400, y: 452, w: 160, h: 148, kind: 'water' },
+          ],
+          vines: [
+            { x: 725, y: 418, w: 28, h: 70 },
+            { x: 2022, y: 350, w: 28, h: 110 },
+            { x: 2542, y: 282, w: 28, h: 175 },
+          ],
+          barriers: [
+            { x: 1020, y: 310, w: 38, h: 120, broken: false, needs: 'cheetah' },
+          ],
+          tunnels: [
+            { x: 1360, y: 300, w: 240, h: 98 },
+          ],
+          discs: [
+            { x: 340, y: 375, power: 'beaver', taken: false },
+            { x: 820, y: 375, power: 'cheetah', taken: false },
+            { x: 1280, y: 375, power: 'octopus', taken: false },
+            { x: 1650, y: 375, power: 'falcon', taken: false },
+          ],
+          drones: [],
+          goal: { x: 2790, y: 230 },
+          spawn: { x: 80, y: 350 }
+        },
+        {
+          id: 3,
+          name: 'Canyon & Reef Cavern',
+          subtitle: 'Outsmart Robo-Drones & Rescue Baby Lemur!',
+          rescueName: 'Baby Ring-Tailed Lemur',
+          rescueEmoji: '🐒',
+          skyTop: '#EA580C', skyBot: '#FDE68A', groundCol: '#9A3412', grassCol: '#16A34A',
+          worldW: 2900,
+          platforms: [
+            { x: 0, y: 430, w: 620, h: 170 },
+            { x: 820, y: 310, w: 380, h: 290 },
+            { x: 1420, y: 430, w: 540, h: 170 },
+            { x: 2040, y: 250, w: 320, h: 350 },
+            { x: 2440, y: 340, w: 460, h: 260 },
+          ],
+          hazards: [
+            { x: 620, y: 455, w: 200, h: 145, kind: 'water' },
+            { x: 1200, y: 455, w: 220, h: 145, kind: 'water' },
+          ],
+          vines: [
+            { x: 802, y: 300, w: 26, h: 140 },
+          ],
+          barriers: [],
+          tunnels: [],
+          drones: [
+            { x: 1650, y: 345, baseX: 1650, range: 110, disabled: false },
+            { x: 2220, y: 185, baseX: 2220, range: 80, disabled: false },
+          ],
+          discs: [
+            { x: 360, y: 375, power: 'gecko', taken: false },
+            { x: 1000, y: 255, power: 'eel', taken: false },
+            { x: 1840, y: 375, power: 'kangaroo', taken: false },
+          ],
+          goal: { x: 2700, y: 280 },
+          spawn: { x: 80, y: 350 }
+        },
+        {
+          id: 4,
+          name: 'Prehistoric Dino Valley',
+          subtitle: 'Bonus Time-Jump: Rescue Baby Triceratops!',
+          rescueName: 'Baby Triceratops',
+          rescueEmoji: '🦕',
+          skyTop: '#7C2D12', skyBot: '#FDBA74', groundCol: '#713F12', grassCol: '#15803D',
+          worldW: 3100,
+          platforms: [
+            { x: 0, y: 430, w: 720, h: 170 },
+            { x: 900, y: 430, w: 620, h: 170 },
+            { x: 1620, y: 310, w: 440, h: 290 },
+            { x: 2260, y: 370, w: 840, h: 230 },
+          ],
+          hazards: [
+            { x: 720, y: 455, w: 180, h: 145, kind: 'water' },
+            { x: 2060, y: 455, w: 200, h: 145, kind: 'water' },
+          ],
+          vines: [
+            { x: 1600, y: 300, w: 28, h: 135 },
+          ],
+          barriers: [
+            { x: 1180, y: 310, w: 44, h: 120, broken: false, needs: 'trex' },
+            { x: 2480, y: 250, w: 44, h: 120, broken: false, needs: 'trex' },
+          ],
+          tunnels: [],
+          drones: [
+            { x: 1840, y: 235, baseX: 1840, range: 110, disabled: false },
+            { x: 2680, y: 295, baseX: 2680, range: 90, disabled: false },
+          ],
+          discs: [
+            { x: 420, y: 375, power: 'trex', taken: false },
+            { x: 1020, y: 375, power: 'kangaroo', taken: false },
+            { x: 1440, y: 375, power: 'eel', taken: false },
+          ],
+          goal: { x: 2900, y: 310 },
+          spawn: { x: 80, y: 350 }
+        }
+      ];
+
+      // --- Game State ---
+      let curMission = null;
+      let bridges = [];
+      let particles = [];
+      let activeBrother = 'baldwin'; // 'baldwin' | 'ailey'
+      let activePower = null;
+      let coopMode = false;
+      let paused = true;
+      let hiddenByHub = false;
+      let bannerTimer = 0;
+
+      const player = {
+        x: 80, y: 340, prevX: 80, prevY: 340, vx: 0, vy: 0, w: 34, h: 52, facing: 1,
+        onGround: false, wasOnGround: false, inWater: false, wasInWater: false, onVine: false, onWall: false,
+        coyote: 0, jumpBuf: 0, dashTimer: 0, dodgeTimer: 0, landSquash: 0, actionCd: 0
+      };
+      const buddy = { x: 38, y: 340, prevX: 38, prevY: 340, vx: 0, vy: 0, w: 34, h: 48, facing: 1, onGround: false };
+      const cam = { x: 0, prevX: 0 };
+
+      const input = { left: false, right: false, up: false, jump: false, jumpPressed: false, action: false };
+      const p2Input = { left: false, right: false, up: false, jump: false, jumpPressed: false };
+
+      function showBanner(text, color) {
+        const el = document.getElementById('powerBanner');
+        el.textContent = text;
+        if (color) el.style.background = `linear-gradient(135deg, ${color}, #1D6F7A)`;
+        el.classList.add('show');
+        clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function spawnParticles(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 6,
+            vy: (Math.random() - 0.7) * 6,
+            life: 28 + Math.random() * 18,
+            color,
+            r: 3 + Math.random() * 4
+          });
+        }
+      }
+
+      function updateBeltUI() {
+        document.querySelectorAll('.disc-btn').forEach(btn => {
+          const p = btn.getAttribute('data-power');
+          const unlocked = save.unlocked.includes(p);
+          btn.classList.toggle('locked', !unlocked);
+          btn.classList.toggle('active', activePower === p);
+        });
+        const pill = document.getElementById('brotherPill');
+        if (activeBrother === 'baldwin') {
+          pill.textContent = `🔵 ${BRAND.hero1Name}` + (activePower ? ' ' + POWERS[activePower].emoji : '');
+        } else {
+          pill.textContent = `🟢 ${BRAND.hero2Name}` + (activePower ? ' ' + POWERS[activePower].emoji : '');
+        }
+      }
+
+      function activatePower(pid) {
+        if (!save.unlocked.includes(pid)) {
+          showBanner('Scan this creature in a mission first!', '#64748B');
+          return;
+        }
+        activePower = (activePower === pid) ? null : pid;
+        sfx.power();
+        if (activePower) {
+          const pw = POWERS[activePower];
+          showBanner(`⚡ ${pw.emoji} ACTIVATE ${pw.name.toUpperCase()}!`, pw.color);
+          speak(`Activate ${pw.name}!`);
+          spawnParticles(player.x + player.w / 2, player.y + player.h / 2, pw.color, 22);
+        } else {
+          showBanner('Creature Power Suit Deactivated', '#475569');
+        }
+        updateBeltUI();
+      }
+
+      function swapBrother() {
+        activeBrother = activeBrother === 'baldwin' ? 'ailey' : 'baldwin';
+        const tx = player.x, ty = player.y;
+        player.x = buddy.x; player.y = Math.min(buddy.y, ty);
+        buddy.x = tx; buddy.y = ty;
+        sfx.swap();
+        spawnParticles(player.x + 17, player.y + 24, activeBrother === 'baldwin' ? '#38BDF8' : '#22C55E', 16);
+        showBanner(activeBrother === 'baldwin' ? `🔵 ${BRAND.hero1Name} Takes the Lead!` : `🟢 ${BRAND.hero2Name} Takes the Lead!`,
+          activeBrother === 'baldwin' ? '#0EA5E9' : '#16A34A');
+        updateBeltUI();
+      }
+
+      function triggerDodge() {
+        if (paused || player.dodgeTimer > 0) return;
+        player.dodgeTimer = 18;
+        player.vx = player.facing * 8.6;
+        sfx.dash();
+        spawnParticles(player.x + 17, player.y + player.h - 4, '#A78BFA', 14);
+      }
+
+      function updateDynamicButtons() {
+        const jBtn = document.getElementById('btnJump');
+        const aBtn = document.getElementById('btnAction');
+        if (jBtn) {
+          if (player.inWater) jBtn.textContent = 'SWIM';
+          else if (player.onVine) jBtn.textContent = 'CLIMB';
+          else if (activePower === 'falcon') jBtn.textContent = 'FLY';
+          else jBtn.textContent = 'JUMP';
+        }
+        if (aBtn) {
+          const map = { cheetah: 'DASH', falcon: 'SOAR', octopus: 'JET', beaver: 'BRIDGE', gecko: 'CLING', eel: 'ZAP', kangaroo: 'BOUNCE', trex: 'STOMP' };
+          aBtn.textContent = map[activePower] || 'POWER';
+        }
+      }
+
+      function triggerAction() {
+        if (paused || player.actionCd > 0) return;
+        if (!activePower) {
+          showBanner('Tap a Creature Power Disc below first!', '#D97706');
+          return;
+        }
+        if (activePower === 'cheetah') {
+          player.dashTimer = 18;
+          player.vx = player.facing * 12.5;
+          player.actionCd = 28;
+          sfx.dash();
+          spawnParticles(player.x + 17, player.y + 30, '#F59E0B', 16);
+        } else if (activePower === 'falcon') {
+          player.vy = -10.8;
+          player.actionCd = 34;
+          sfx.jump();
+          spawnParticles(player.x + 17, player.y + 40, '#38BDF8', 16);
+        } else if (activePower === 'octopus') {
+          player.vx = player.facing * 9.5;
+          player.vy = -5.5;
+          player.actionCd = 26;
+          sfx.dash();
+          spawnParticles(player.x + 17, player.y + 24, '#F97316', 18);
+        } else if (activePower === 'beaver') {
+          const bx = player.facing > 0 ? player.x + player.w + 4 : player.x - 134;
+          const by = player.y + player.h - 4;
+          bridges.push({ x: bx, y: by, w: 130, h: 20 });
+          if (bridges.length > 6) bridges.shift();
+          player.actionCd = 30;
+          sfx.wood();
+          spawnParticles(bx + 65, by, '#A16207', 18);
+          showBanner('🦫 Beaver Log Bridge Built!', '#A16207');
+        } else if (activePower === 'gecko') {
+          player.vy = -8.5;
+          player.actionCd = 22;
+          sfx.jump();
+          spawnParticles(player.x + 17, player.y + 24, '#16A34A', 14);
+        } else if (activePower === 'eel') {
+          player.actionCd = 30;
+          sfx.zap();
+          spawnParticles(player.x + 17, player.y + 24, '#FDE047', 26);
+          let zapped = 0;
+          (curMission.drones || []).forEach(dr => {
+            if (!dr.disabled && Math.hypot((player.x + 17) - dr.x, (player.y + 24) - dr.y) < 220) {
+              dr.disabled = true;
+              zapped++;
+              spawnParticles(dr.x, dr.y, '#38BDF8', 24);
+            }
+          });
+          showBanner(zapped > 0 ? '⚡ Bio-Zap! Robo-Drone Powered Down!' : '⚡ Electric Eel Bio-Zap!', '#EAB308');
+        } else if (activePower === 'kangaroo') {
+          player.vy = -16.2;
+          player.onGround = false;
+          player.actionCd = 36;
+          sfx.jump();
+          spawnParticles(player.x + 17, player.y + 46, '#DC2626', 20);
+          showBanner('🦘 Mega-Spring Super-Leap!', '#DC2626');
+        } else if (activePower === 'trex') {
+          player.actionCd = 34;
+          sfx.smash();
+          spawnParticles(player.x + 17, player.y + 48, '#7C3AED', 28);
+          curMission.barriers.forEach(b => {
+            if (!b.broken && Math.abs((player.x + 17) - (b.x + 20)) < 170) {
+              b.broken = true;
+              spawnParticles(b.x + 20, b.y + 60, '#92400E', 24);
+            }
+          });
+          (curMission.drones || []).forEach(dr => {
+            if (!dr.disabled && Math.hypot((player.x + 17) - dr.x, (player.y + 24) - dr.y) < 200) {
+              dr.disabled = true;
+              spawnParticles(dr.x, dr.y, '#A855F7', 24);
+            }
+          });
+          showBanner('🦖 T-REX DINO STOMP!', '#7C3AED');
+        }
+      }
+
+      function loadMission(idx) {
+        const src = MISSIONS[idx];
+        curMission = JSON.parse(JSON.stringify(src));
+        bridges = [];
+        particles = [];
+        player.x = curMission.spawn.x;
+        player.y = curMission.spawn.y;
+        player.prevX = player.x; player.prevY = player.y;
+        player.vx = 0; player.vy = 0;
+        buddy.x = player.x - 42; buddy.y = player.y;
+        buddy.prevX = buddy.x; buddy.prevY = buddy.y;
+        cam.x = 0; cam.prevX = 0;
+        paused = false;
+        document.getElementById('titleOverlay').classList.add('hidden');
+        document.getElementById('modalOverlay').classList.add('hidden');
+        const SHORT_NAMES = ['Savanna', 'Coral Cove', 'Redwood', 'Canyon', 'Dino Valley', 'Arctic Ice', 'Amazon', 'Deep Sea'];
+        document.getElementById('missionPill').textContent = curMission.shortName || SHORT_NAMES[idx] || curMission.name;
+        updateBeltUI();
+        showBanner(`🐾 Mission ${idx + 1}: ${curMission.subtitle}!`, '#2D5A3D');
+      }
+
+      function openModal(html) {
+        paused = true;
+        const ov = document.getElementById('modalOverlay');
+        document.getElementById('modalContent').innerHTML = html;
+        ov.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        document.getElementById('modalOverlay').classList.add('hidden');
+        if (curMission && document.getElementById('titleOverlay').classList.contains('hidden')) {
+          paused = false;
+        }
+      }
+
+      function openJournal() {
+        const totalStars = Object.values(save.stars || {}).reduce((a, b) => a + b, 0);
+        const maxStars = MISSIONS.length * 3;
+        const items = Object.values(POWERS).map(p => {
+          const got = save.unlocked.includes(p.id);
+          return `<div class="journal-item" style="opacity:${got ? 1 : 0.55}">
+            <div style="font-size:20px;font-weight:900">${p.emoji} ${p.name} ${got ? '✅' : '🔒'}</div>
+            <div style="font-size:12.5px;color:#1D6F7A;font-weight:700;margin:4px 0">${p.verb}</div>
+            <div style="font-size:13px;color:#57534E">${got ? p.fact : 'Discover this Creature Power Disc in a mission to unlock its science fact!'}</div>
+          </div>`;
+        }).join('');
+        const s3Btn = !isSeason3Open()
+          ? `<button class="big-btn blue" id="unlockS3Btn" type="button">🔓 Unlock Season 3 Backlog Now</button>`
+          : `<span style="font-weight:800;color:#2D5A3D">🌟 Season 3 Extreme Frontiers Unlocked!</span>`;
+        openModal(`
+          <h2>📓 ${BRAND.teamName} Explorer Passport</h2>
+          <p>⭐ <strong>${totalStars} / ${maxStars} Stars</strong> • ${save.unlocked.length} / 8 Discs • ${save.completed.length} / ${MISSIONS.length} Missions Rescued</p>
+          <div class="journal-grid">${items}</div>
+          <div class="btn-row">
+            ${s3Btn}
+            <button class="big-btn" id="closeModalBtn" type="button">Back to Adventure</button>
+          </div>
+        `);
+        document.getElementById('closeModalBtn').onclick = closeModal;
+        const uBtn = document.getElementById('unlockS3Btn');
+        if (uBtn) uBtn.onclick = () => {
+          save.season3Unlocked = true;
+          persistSave();
+          renderMissionCards();
+          closeModal();
+          showBanner('🌟 Season 3 Backlog Unlocked! (Arctic, Amazon & Deep Sea)', '#0284C7');
+        };
+      }
+
+      function renderMissionCards() {
+        const totalStars = Object.values(save.stars || {}).reduce((a, b) => a + b, 0);
+        const maxStars = MISSIONS.length * 3;
+        const sSum = document.getElementById('starsSummary');
+        const snSum = document.getElementById('seasonSummary');
+        if (sSum) sSum.textContent = `⭐ ${totalStars} / ${maxStars} Stars • ${save.completed.length}/${MISSIONS.length} Rescued`;
+        if (snSum) snSum.textContent = isSeason3Open()
+          ? '🌟 Season 3 Unlocked!'
+          : `Season 3 unlocks at 3 rescues (${save.completed.length}/3)`;
+
+        const grid = document.getElementById('missionGrid');
+        grid.innerHTML = MISSIONS.map((m, idx) => {
+          const locked = (m.season === 3) && !isSeason3Open();
+          const st = (save.stars && save.stars[m.id]) || (save.completed.includes(m.id) ? 3 : 0);
+          const starStr = st > 0 ? ('⭐'.repeat(st) + '☆'.repeat(3 - st)) : (locked ? '🔒 Season 3' : '▶ Play');
+          return `<button class="mission-card" data-mid="${idx}" ${locked ? 'disabled style="opacity:0.55;cursor:not-allowed"' : ''} type="button">
+            <div class="m-title">${m.rescueEmoji} ${m.name}</div>
+            <div class="m-sub">${m.subtitle}</div>
+            <div class="m-star">${starStr}</div>
+          </button>`;
+        }).join('');
+        grid.querySelectorAll('.mission-card').forEach(btn => {
+          btn.onclick = () => { if (!btn.disabled) loadMission(Number(btn.getAttribute('data-mid'))); };
+        });
+      }
+
+      // --- Collision Helpers ---
+      function rectOverlap(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function getSolids() {
+        const list = [...curMission.platforms, ...bridges, ...curMission.tunnels];
+        curMission.barriers.forEach(b => { if (!b.broken) list.push(b); });
+        return list;
+      }
+
+      // --- Update Physics (60Hz Fixed Step with Smooth Acceleration, Apex Hang-Time & Variable Jump) ---
+      function update() {
+        if (paused || hiddenByHub || !curMission) return;
+
+        // Snapshot previous positions for 120Hz sub-frame interpolation
+        player.prevX = player.x; player.prevY = player.y;
+        buddy.prevX = buddy.x; buddy.prevY = buddy.y;
+        cam.prevX = cam.x;
+        player.wasOnGround = player.onGround;
+        player.wasInWater = player.inWater;
+        if (player.landSquash > 0) player.landSquash = Math.max(0, player.landSquash - 0.14);
+
+        // Poll Gamepad if connected
+        const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+        let gpLeft = false, gpRight = false, gpJump = false, gpAct = false;
+        if (pads && pads[0]) {
+          const gp = pads[0];
+          if (gp.axes[0] < -0.35 || (gp.buttons[14] && gp.buttons[14].pressed)) gpLeft = true;
+          if (gp.axes[0] > 0.35 || (gp.buttons[15] && gp.buttons[15].pressed)) gpRight = true;
+          if (gp.buttons[0] && gp.buttons[0].pressed) gpJump = true;
+          if (gp.buttons[2] && gp.buttons[2].pressed) gpAct = true;
+        }
+
+        const moveL = input.left || gpLeft;
+        const moveR = input.right || gpRight;
+        const moveUp = input.up;
+        const holdJump = input.jump || gpJump;
+        if (gpAct && player.actionCd <= 0) triggerAction();
+
+        // Check if inside swimmable water or touching climbable vines
+        player.inWater = curMission.hazards.some(hz => rectOverlap(player, hz));
+        player.onVine = (curMission.vines || []).some(v => rectOverlap(player, v));
+
+        // Smooth water-exit hop boost when swimming up out of a lagoon!
+        if (player.wasInWater && !player.inWater && player.vy < -1.5) {
+          player.vy = -9.4;
+          spawnParticles(player.x + 17, player.y + player.h, '#BAE6FD', 10);
+        }
+
+        // Octopus squeeze OR Dodge roll hitbox!
+        const targetH = (activePower === 'octopus' || player.dodgeTimer > 0) ? 28 : 52;
+        if (player.h !== targetH) {
+          player.y += (player.h - targetH);
+          player.h = targetH;
+        }
+
+        // Smooth Mario/Celeste acceleration & deceleration curves
+        const baseSpd = player.inWater ? (activePower === 'octopus' ? 6.0 : 3.8) : (activePower === 'cheetah' ? 7.6 : 4.9);
+        const accel = player.inWater ? 0.35 : (player.onGround ? 0.78 : 0.48);
+        const decel = player.inWater ? 0.88 : (player.onGround ? 0.78 : 0.92);
+        if (player.dashTimer > 0) {
+          player.dashTimer--;
+        } else if (player.dodgeTimer > 0) {
+          player.dodgeTimer--;
+          player.vx *= 0.94;
+        } else {
+          if (moveL) {
+            player.vx = Math.max(-baseSpd, player.vx - accel);
+            player.facing = -1;
+          } else if (moveR) {
+            player.vx = Math.min(baseSpd, player.vx + accel);
+            player.facing = 1;
+          } else {
+            player.vx *= decel;
+            if (Math.abs(player.vx) < 0.12) player.vx = 0;
+          }
+        }
+
+        if (player.actionCd > 0) player.actionCd--;
+        if (player.onGround) player.coyote = 9; else if (player.coyote > 0) player.coyote--;
+        const justJumped = input.jumpPressed;
+        if (input.jumpPressed) { player.jumpBuf = 9; input.jumpPressed = false; }
+        else if (player.jumpBuf > 0) player.jumpBuf--;
+
+        if ((player.onVine || (activePower === 'gecko' && player.onWall)) && (moveUp || holdJump)) {
+          // Climb smoothly up vines, tree trunks, or ANY vertical cliff wall with Gecko Power!
+          player.vy += (-5.2 - player.vy) * 0.38;
+          player.coyote = 6;
+        } else if (player.inWater) {
+          // Smooth buoyant swimming! Press Jump/Up to swim upward
+          if (justJumped || moveUp || holdJump) {
+            const swimTarget = activePower === 'octopus' ? -6.8 : -5.5;
+            player.vy += (swimTarget - player.vy) * 0.32;
+            if (justJumped) {
+              sfx.jump();
+              spawnParticles(player.x + 17, player.y + 20, '#E0F2FE', 6);
+            }
+          } else {
+            player.vy = Math.min(player.vy + 0.11, 1.5);
+          }
+        } else if (activePower === 'falcon' && justJumped && !player.onGround && player.coyote <= 0) {
+          // True Falcon mid-air wing-flap flying!
+          player.vy = -8.6;
+          sfx.jump();
+          spawnParticles(player.x + 17, player.y + 34, '#7DD3FC', 8);
+        } else if (player.jumpBuf > 0 && player.coyote > 0) {
+          player.vy = activePower === 'kangaroo' ? -15.8 : (activePower === 'cheetah' ? -12.6 : -11.8);
+          player.onGround = false;
+          player.coyote = 0;
+          player.jumpBuf = 0;
+          sfx.jump();
+        } else {
+          // Variable Jump Height (release Jump early for crisp short hops!)
+          if (!holdJump && player.vy < -4.5) {
+            player.vy *= 0.82;
+          }
+          // Apex Hang-Time (40% lighter gravity near jump peak for effortless platforming!)
+          const nearApex = !player.onGround && Math.abs(player.vy) < 1.8;
+          const grav = (activePower === 'falcon' && holdJump && player.vy > 0)
+            ? 0.13
+            : (nearApex ? 0.34 : 0.56);
+          player.vy = Math.min(player.vy + grav, activePower === 'falcon' && holdJump ? 1.9 : 12.5);
+        }
+        updateDynamicButtons();
+
+        // Horizontal move + Gecko wall check + Cheetah/T-Rex barrier smash
+        player.onWall = false;
+        player.x += player.vx;
+        if (player.x < 0) player.x = 0;
+        if (player.x > curMission.worldW - player.w) player.x = curMission.worldW - player.w;
+
+        curMission.barriers.forEach(b => {
+          if (!b.broken && rectOverlap(player, b)) {
+            if ((activePower === 'cheetah' || activePower === 'trex') && (player.dashTimer > 0 || Math.abs(player.vx) > 5.2)) {
+              b.broken = true;
+              sfx.smash();
+              spawnParticles(b.x + 19, b.y + 60, '#92400E', 26);
+              showBanner('💥 Barrier Smashed!', '#F59E0B');
+            }
+          }
+        });
+
+        for (const s of getSolids()) {
+          if (rectOverlap(player, s)) {
+            player.onWall = true;
+            if (player.vx > 0) player.x = s.x - player.w;
+            else if (player.vx < 0) player.x = s.x + s.w;
+            player.vx = 0;
+          }
+        }
+
+        // Vertical move
+        player.y += player.vy;
+        player.onGround = false;
+        for (const s of getSolids()) {
+          if (rectOverlap(player, s)) {
+            if (player.vy > 0) {
+              player.y = s.y - player.h;
+              player.vy = 0;
+              player.onGround = true;
+            } else if (player.vy < 0) {
+              player.y = s.y + s.h;
+              player.vy = 0;
+            }
+          }
+        }
+
+        // Keep swimmers inside the lagoon floor (never fall out of the bottom of water!)
+        if (player.y > 548) {
+          player.y = 548;
+          player.vy = Math.min(0, player.vy);
+        }
+
+        // Companion brother follow OR independent 2-Player Co-Op control!
+        if (coopMode) {
+          const gp2 = (pads && pads[1]) ? pads[1] : null;
+          const p2L = p2Input.left || (gp2 && gp2.axes[0] < -0.35);
+          const p2R = p2Input.right || (gp2 && gp2.axes[0] > 0.35);
+          const p2J = p2Input.jumpPressed || (gp2 && gp2.buttons[0] && gp2.buttons[0].pressed);
+          p2Input.jumpPressed = false;
+          if (p2L) { buddy.vx = -4.6; buddy.facing = -1; }
+          else if (p2R) { buddy.vx = 4.6; buddy.facing = 1; }
+          else { buddy.vx *= 0.72; }
+          if (p2J && buddy.onGround) { buddy.vy = -11.6; buddy.onGround = false; sfx.jump(); }
+          buddy.vy = Math.min(buddy.vy + 0.56, 12);
+          buddy.x = Math.max(0, Math.min(curMission.worldW - 34, buddy.x + buddy.vx));
+          buddy.y += buddy.vy;
+          buddy.onGround = false;
+          for (const s of getSolids()) {
+            if (rectOverlap({ x: buddy.x, y: buddy.y, w: 34, h: 48 }, s)) {
+              if (buddy.vy > 0) { buddy.y = s.y - 48; buddy.vy = 0; buddy.onGround = true; }
+            }
+          }
+          if (buddy.y > 548) { buddy.y = 548; buddy.vy = 0; }
+        } else {
+          const targetBX = player.x - player.facing * 44;
+          buddy.x += (targetBX - buddy.x) * 0.1;
+          buddy.y += ((player.y + player.h - 46) - buddy.y) * 0.14;
+          buddy.facing = player.facing;
+        }
+
+        // Patrol silly Robo-Collector Drones (non-scary cartoon obstacle — gently boops you back unless zapped!)
+        (curMission.drones || []).forEach(dr => {
+          if (dr.disabled) return;
+          dr.x = dr.baseX + Math.sin(Date.now() * 0.0028) * dr.range;
+          if (Math.hypot((player.x + 17) - dr.x, (player.y + 24) - dr.y) < 38) {
+            player.vx = (player.x < dr.x ? -7 : 7);
+            player.vy = -6;
+            showBanner('🤖 Boop! Use ⚡ Electric Eel or 🦖 T-Rex to disable Robo-Drone!', '#EAB308');
+          }
+        });
+
+        // Collect Creature Power Discs
+        curMission.discs.forEach(d => {
+          if (!d.taken && Math.hypot((player.x + 17) - d.x, (player.y + 24) - d.y) < 42) {
+            d.taken = true;
+            const firstTime = !save.unlocked.includes(d.power);
+            if (firstTime) {
+              save.unlocked.push(d.power);
+              persistSave();
+            }
+            activePower = d.power;
+            sfx.power();
+            updateBeltUI();
+            const pw = POWERS[d.power];
+            spawnParticles(d.x, d.y, pw.color, 26);
+            speak(`Creature Power Disc unlocked! ${pw.name}. ${pw.fact}`);
+            openModal(`
+              <div style="text-align:center">
+                <div class="disc-hero-badge" style="background:${pw.color}">${pw.emoji}</div>
+                <h2 style="text-align:center">${pw.name} Unlocked!</h2>
+              </div>
+              <div class="fact-box"><strong>Real Science:</strong> ${pw.fact}</div>
+              <p style="text-align:center"><strong>How to use:</strong> ${pw.verb}</p>
+              <div class="btn-row"><button class="big-btn" id="resumeDiscBtn" type="button">⚡ Activate &amp; Continue!</button></div>
+            `);
+            document.getElementById('resumeDiscBtn').onclick = () => {
+              closeModal();
+              showBanner(`⚡ ${pw.emoji} ${pw.name.toUpperCase()} ACTIVE!`, pw.color);
+            };
+          }
+        });
+
+        // Reach Rescue Goal! (Awards 3-Star Mastery)
+        const g = curMission.goal;
+        if (Math.hypot((player.x + 17) - g.x, (player.y + 24) - g.y) < 56) {
+          const allDiscs = curMission.discs.every(d => d.taken);
+          const earned = allDiscs ? 3 : 2;
+          if (!save.completed.includes(curMission.id)) save.completed.push(curMission.id);
+          if (!save.stars) save.stars = {};
+          save.stars[curMission.id] = Math.max(save.stars[curMission.id] || 0, earned);
+          persistSave();
+          sfx.win();
+          speak(`Mission Complete! ${BRAND.hero1Name} and ${BRAND.hero2Name} rescued the ${curMission.rescueName}!`);
+          spawnParticles(g.x, g.y, '#FDE047', 35);
+          const curIdx = MISSIONS.findIndex(mm => mm.id === curMission.id);
+          const nextIdx = (curIdx + 1) % MISSIONS.length;
+          const nextLocked = (MISSIONS[nextIdx].season === 3) && !isSeason3Open();
+          const finalNext = nextLocked ? 0 : nextIdx;
+          openModal(`
+            <div style="text-align:center">
+              <div class="disc-hero-badge" style="background:#F59E0B">${curMission.rescueEmoji}</div>
+              <h2 style="text-align:center">Mission Complete! ${'⭐'.repeat(earned)}</h2>
+            </div>
+            <p style="text-align:center"><strong>${BRAND.hero1Name} &amp; ${BRAND.hero2Name}</strong> rescued the <strong>${curMission.rescueName}</strong> in <em>${curMission.name}</em>!</p>
+            <div class="fact-box">⭐ Way to go, ${BRAND.teamName}! ${allDiscs ? '3-Star Mastery: All Creature Power Discs collected!' : 'Collect all discs in this mission for 3-Star Mastery!'}</div>
+            <div class="btn-row">
+              <button class="big-btn" id="nextMissionBtn" type="button">▶ Next: ${MISSIONS[finalNext].name}</button>
+              <button class="big-btn blue" id="backMenuBtn" type="button">☰ Mission Select</button>
+            </div>
+          `);
+          document.getElementById('nextMissionBtn').onclick = () => loadMission(finalNext);
+          document.getElementById('backMenuBtn').onclick = () => {
+            document.getElementById('modalOverlay').classList.add('hidden');
+            renderMissionCards();
+            document.getElementById('titleOverlay').classList.remove('hidden');
+          };
+        }
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life--;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Smooth camera with forward look-ahead
+        const viewW = canvas.width / (window.devicePixelRatio || 1);
+        const focusX = coopMode ? (player.x + buddy.x) * 0.5 : (player.x + player.facing * 55);
+        const targetCam = Math.max(0, Math.min(curMission.worldW - viewW, focusX - viewW * 0.38));
+        cam.x += (targetCam - cam.x) * 0.1;
+      }
+
+      // --- Priority-Loaded Painted Biome Backdrops & Transparent Full-Body Character Sprites ---
+      const BIOME_KEYS = ['savanna', 'coral', 'redwood', 'canyon', 'dino', 'arctic', 'amazon', 'deepsea'];
+      const biomeImgs = {};
+      function ensureBiomeLoaded(key) {
+        if (biomeImgs[key]) return biomeImgs[key];
+        const img = new Image();
+        img.src = `./biome_${key}.jpg?v=30`;
+        biomeImgs[key] = img;
+        return img;
+      }
+      // Load Savanna immediately; preload other biomes gently after it finishes
+      const firstBg = ensureBiomeLoaded('savanna');
+      firstBg.onload = () => {
+        BIOME_KEYS.slice(1).forEach(k => ensureBiomeLoaded(k));
+      };
+
+      const charSprites = { baldwin: new Image(), ailey: new Image() };
+      charSprites.baldwin.src = './sprite_baldwin.png?v=25';
+      charSprites.ailey.src = './sprite_ailey.png?v=25';
+
+      // --- Draw Studio-Grade Full-Body Explorer Brother Sprite (Transparent PNG + Dynamic Motion & Creature Suits) ---
+      function drawBrother(x, y, h, who, facing, powerId, vx = 0, vy = 0) {
+        const isB = who === 'baldwin';
+        const w = 36;
+        const t = performance.now() * 0.012;
+        const speed = Math.abs(vx);
+        const bob = speed > 0.35 ? Math.abs(Math.sin(t * 1.4)) * -5.5 : Math.sin(t * 0.25) * 1.2;
+        const lean = Math.max(-0.18, Math.min(0.18, vx * 0.025));
+        const stretchY = vy < -2 ? 1.07 : (vy > 3 ? 0.94 : 1.0);
+        const stretchX = 1 / Math.sqrt(stretchY);
+        const footY = y + h;
+        const centerX = x + w / 2;
+
+        ctx.save();
+
+        // Soft grounded contact shadow right on the terrain
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(centerX, footY + 1, isB ? 22 : 18, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(centerX, footY + bob);
+        ctx.rotate(lean);
+        ctx.scale(stretchX, stretchY);
+        if (facing < 0) ctx.scale(-1, 1);
+
+        // Creature Power Radiant Aura behind character
+        if (powerId) {
+          const rad = isB ? 56 : 48;
+          const aura = ctx.createRadialGradient(0, -40, 8, 0, -40, rad);
+          aura.addColorStop(0, POWERS[powerId].color + '66');
+          aura.addColorStop(1, POWERS[powerId].color + '00');
+          ctx.fillStyle = aura;
+          ctx.beginPath(); ctx.arc(0, -40, rad, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Creature Power Back Accents (Wings / Tail)
+        if (powerId === 'falcon') {
+          const flap = Math.sin(t * 2.0) * (vy < 0 ? 16 : 7);
+          const wg = ctx.createLinearGradient(-56, -68, -6, -34);
+          wg.addColorStop(0, '#BAE6FD'); wg.addColorStop(1, '#0284C7');
+          ctx.fillStyle = wg;
+          ctx.beginPath();
+          ctx.moveTo(-6, -46); ctx.quadraticCurveTo(-34, -76 + flap, -56, -54 + flap);
+          ctx.lineTo(-28, -28); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#0C4A6E'; ctx.lineWidth = 2; ctx.stroke();
+        } else if (powerId === 'cheetah') {
+          ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-14, -26); ctx.quadraticCurveTo(-34, -30, -42, -46); ctx.stroke();
+          ctx.fillStyle = '#1C1917'; ctx.beginPath(); ctx.arc(-42, -46, 3.2, 0, Math.PI * 2); ctx.fill();
+        } else if (powerId === 'beaver') {
+          ctx.fillStyle = '#78350F';
+          ctx.beginPath(); ctx.ellipse(-26, -18, 17, 7.5, -0.2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#451A03'; ctx.lineWidth = 1.8; ctx.stroke();
+        } else if (powerId === 'trex') {
+          ctx.fillStyle = '#7C3AED';
+          ctx.beginPath(); ctx.moveTo(-12, -24); ctx.quadraticCurveTo(-38, -16, -46, -34); ctx.lineTo(-14, -12); ctx.closePath(); ctx.fill();
+        }
+
+        // Draw Full-Body Transparent PNG Character Sprite!
+        const spr = charSprites[who];
+        const drawH = (powerId === 'octopus') ? 34 : (isB ? 86 : 72);
+        if (spr && spr.complete && spr.naturalWidth > 0) {
+          const drawW = drawH * (spr.naturalWidth / spr.naturalHeight);
+          ctx.drawImage(spr, -drawW / 2, -drawH + 2, drawW, drawH);
+        } else {
+          ctx.fillStyle = isB ? '#0284C7' : '#16A34A';
+          ctx.beginPath(); ctx.roundRect(-14, -drawH, 28, drawH, 10); ctx.fill();
+        }
+
+        // Active Creature Power Badge floating subtly at shoulder
+        if (powerId) {
+          ctx.save();
+          if (facing < 0) ctx.scale(-1, 1);
+          ctx.fillStyle = POWERS[powerId].color;
+          ctx.beginPath(); ctx.arc(22, -drawH + 14, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(POWERS[powerId].emoji, 22, -drawH + 14.5);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // --- Render Frame (Sub-Frame 120Hz Interpolated Smoothness) ---
+      function render(alpha = 1) {
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.width / dpr;
+        const h = canvas.height / dpr;
+        const now = Date.now();
+        const camX = cam.prevX + (cam.x - cam.prevX) * alpha;
+        const px = player.prevX + (player.x - player.prevX) * alpha;
+        const py = player.prevY + (player.y - player.prevY) * alpha;
+        const bx = buddy.prevX + (buddy.x - buddy.prevX) * alpha;
+        const by = buddy.prevY + (buddy.y - buddy.prevY) * alpha;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const m = curMission || MISSIONS[0];
+        const bKey = BIOME_KEYS[m.id] || 'savanna';
+        const bgImg = ensureBiomeLoaded(bKey);
+        // Reserve clean space for bottom control dock so ground & characters sit ABOVE all buttons!
+        const dockReserve = w < 640 ? 186 : 162;
+        const playH = Math.max(260, h - dockReserve);
+
+        // 1. High-Res Painted Parallax Backdrop (framed to the playfield above the dock)
+        if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+          const aspect = bgImg.naturalWidth / bgImg.naturalHeight;
+          const drawH = Math.max(playH, h * 0.78);
+          const drawW = Math.max(w * 1.45, drawH * aspect);
+          const maxShift = Math.max(0, drawW - w);
+          const progress = Math.min(1, Math.max(0, camX / Math.max(1, m.worldW - w)));
+          ctx.drawImage(bgImg, -progress * maxShift, 0, drawW, drawH);
+          const veil = ctx.createLinearGradient(0, 0, 0, h);
+          veil.addColorStop(0, 'rgba(15,23,42,0.06)');
+          veil.addColorStop(1, 'rgba(15,23,42,0.22)');
+          ctx.fillStyle = veil;
+          ctx.fillRect(0, 0, w, h);
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, m.skyTop);
+          grad.addColorStop(1, m.skyBot);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        const scale = Math.min(1.12, Math.max(0.68, playH / 460));
+        // Anchor ground (world y=420) right above the bottom control dock!
+        const yOff = playH - 430 * scale;
+
+        ctx.save();
+        ctx.translate(0, yOff);
+        ctx.scale(scale, scale);
+        ctx.translate(-camX, 0);
+
+        // 2. Animated Shimmering Water Hazards
+        m.hazards.forEach(hz => {
+          const wg = ctx.createLinearGradient(0, hz.y, 0, hz.y + hz.h);
+          wg.addColorStop(0, 'rgba(14, 165, 233, 0.84)');
+          wg.addColorStop(1, 'rgba(3, 105, 161, 0.94)');
+          ctx.fillStyle = wg;
+          ctx.fillRect(hz.x, hz.y, hz.w, hz.h);
+          // Animated wave crests
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let wx = hz.x; wx <= hz.x + hz.w; wx += 14) {
+            const wy = hz.y + Math.sin(wx * 0.08 + now * 0.005) * 3.5;
+            if (wx === hz.x) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+        });
+
+        // 3. Layered Textured Earth & Lush Grass Platforms
+        m.platforms.forEach(p => {
+          const pg = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+          pg.addColorStop(0, m.groundCol);
+          pg.addColorStop(1, '#292524');
+          ctx.fillStyle = pg;
+          ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 12); ctx.fill();
+          ctx.strokeStyle = 'rgba(28,25,23,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+
+          // Decorative embedded pebbles/strata
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          for (let sx = p.x + 28; sx < p.x + p.w - 28; sx += 76) {
+            ctx.beginPath(); ctx.ellipse(sx, p.y + 42, 14, 6, 0.1, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Top grass/moss cap + swaying grass tufts
+          ctx.fillStyle = m.grassCol;
+          ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, 18, [12, 12, 4, 4]); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fillRect(p.x + 8, p.y + 2, p.w - 16, 4);
+          ctx.strokeStyle = m.grassCol; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+          const sway = Math.sin(now * 0.004) * 3;
+          for (let gx = p.x + 18; gx < p.x + p.w - 18; gx += 34) {
+            ctx.beginPath(); ctx.moveTo(gx, p.y + 2); ctx.lineTo(gx + sway, p.y - 7); ctx.stroke();
+          }
+        });
+
+        // 3b. Climbable Vines & Kelp Ladders
+        (m.vines || []).forEach(v => {
+          ctx.strokeStyle = '#15803D'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(v.x + v.w / 2, v.y); ctx.lineTo(v.x + v.w / 2, v.y + v.h); ctx.stroke();
+          ctx.fillStyle = '#4ADE80';
+          for (let ly = v.y + 10; ly < v.y + v.h - 8; ly += 18) {
+            ctx.beginPath();
+            ctx.ellipse(v.x + v.w / 2 - 7, ly, 7, 3.5, -0.4, 0, Math.PI * 2);
+            ctx.ellipse(v.x + v.w / 2 + 7, ly + 8, 7, 3.5, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        // 4. Sculpted Coral / Root Low Tunnels (Octopus Squeeze)
+        m.tunnels.forEach(t => {
+          const tg = ctx.createLinearGradient(0, t.y, 0, t.y + t.h);
+          tg.addColorStop(0, '#64748B');
+          tg.addColorStop(1, '#1E293B');
+          ctx.fillStyle = tg;
+          ctx.beginPath(); ctx.roundRect(t.x, t.y, t.w, t.h, 14); ctx.fill();
+          ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#FEF08A';
+          ctx.font = '800 13.5px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('🐙 OCTOPUS SQUEEZE TUNNEL', t.x + t.w / 2, t.y + t.h / 2 + 5);
+          ctx.textAlign = 'left';
+        });
+
+        // 5. Bark-Grained Cracked Log Barriers (Cheetah Smash)
+        m.barriers.forEach(b => {
+          if (b.broken) return;
+          const bg = ctx.createLinearGradient(b.x, 0, b.x + b.w, 0);
+          bg.addColorStop(0, '#92400E'); bg.addColorStop(0.5, '#78350F'); bg.addColorStop(1, '#451A03');
+          ctx.fillStyle = bg;
+          ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 8); ctx.fill();
+          ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(b.x + 8, b.y + 18); ctx.lineTo(b.x + 28, b.y + 52);
+          ctx.lineTo(b.x + 12, b.y + 84); ctx.lineTo(b.x + 24, b.y + 106);
+          ctx.stroke();
+        });
+
+        // 6. Notched Timber Beaver Log Bridges
+        bridges.forEach(br => {
+          ctx.fillStyle = '#92400E';
+          ctx.beginPath(); ctx.roundRect(br.x, br.y, br.w, br.h, 9); ctx.fill();
+          ctx.strokeStyle = '#451A03'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#D97706';
+          for (let lx = br.x + 10; lx < br.x + br.w - 14; lx += 22) {
+            ctx.beginPath(); ctx.roundRect(lx, br.y + 3, 16, br.h - 6, 4); ctx.fill();
+          }
+        });
+
+        // 7. Holographic Rotating Creature Power Discs
+        const pulse = Math.sin(now * 0.006) * 5;
+        m.discs.forEach(d => {
+          if (d.taken) return;
+          const pw = POWERS[d.power];
+          const dy = d.y + pulse;
+          ctx.strokeStyle = pw.color; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(d.x, dy, 28, now * 0.004, now * 0.004 + Math.PI * 1.4);
+          ctx.stroke();
+          const dg = ctx.createRadialGradient(d.x - 6, dy - 6, 3, d.x, dy, 22);
+          dg.addColorStop(0, '#FFFFFF');
+          dg.addColorStop(0.35, pw.color);
+          dg.addColorStop(1, '#0F172A');
+          ctx.fillStyle = dg;
+          ctx.beginPath(); ctx.arc(d.x, dy, 21, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.font = '21px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(pw.emoji, d.x, dy + 1);
+        });
+
+        // 7b. Playful Robo-Collector Drones
+        (m.drones || []).forEach(dr => {
+          if (dr.disabled) return;
+          const dy = dr.y + Math.sin(now * 0.008) * 5;
+          ctx.fillStyle = '#475569';
+          ctx.beginPath(); ctx.roundRect(dr.x - 20, dy - 14, 40, 26, 10); ctx.fill();
+          ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#EF4444';
+          ctx.beginPath(); ctx.arc(dr.x, dy - 1, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '18px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('🤖', dr.x, dy - 22);
+        });
+
+        // 8. Sparkling Rescue Beacon & Animal
+        const g = m.goal;
+        const beacon = ctx.createRadialGradient(g.x, g.y + 8, 8, g.x, g.y + 8, 52 + pulse);
+        beacon.addColorStop(0, 'rgba(254, 240, 138, 0.75)');
+        beacon.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = beacon;
+        ctx.beginPath(); ctx.arc(g.x, g.y + 8, 52 + pulse, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '46px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(m.rescueEmoji, g.x, g.y + 6 + pulse * 0.5);
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath(); ctx.roundRect(g.x - 36, g.y - 44, 72, 22, 11); ctx.fill();
+        ctx.font = '900 12px sans-serif'; ctx.fillStyle = '#FDE047';
+        ctx.fillText('RESCUE!', g.x, g.y - 33);
+
+        // 9. Draw Buddy & Active Brother (sub-frame 120Hz interpolated!)
+        const buddyName = activeBrother === 'baldwin' ? 'ailey' : 'baldwin';
+        drawBrother(bx, by, 46, buddyName, buddy.facing, null, coopMode ? buddy.vx : player.vx * 0.85, coopMode ? buddy.vy : 0);
+        drawBrother(px, py, player.h, activeBrother, player.facing, activePower, player.vx, player.vy);
+
+        // 10. Particles
+        particles.forEach(p => {
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, p.life / 40);
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // Fixed-Timestep 60Hz Accumulator (Eliminates 120Hz double-speed & jitter on Pixel 10 Pro!)
+      let lastTs = performance.now();
+      let accum = 0;
+      const STEP_MS = 1000 / 60;
+      function loop(now) {
+        const dt = Math.min(50, Math.max(0, now - lastTs));
+        lastTs = now;
+        accum += dt;
+        let steps = 0;
+        while (accum >= STEP_MS && steps < 3) {
+          update();
+          accum -= STEP_MS;
+          steps++;
+        }
+        render(Math.min(1, accum / STEP_MS));
+        requestAnimationFrame(loop);
+      }
+
+      // --- Controls Binding ---
+      window.addEventListener('keydown', e => {
+        if (coopMode) {
+          // 2P Co-Op Split: P1 = WASD + Space/E/C | P2 = Arrow Keys + Enter/RightShift
+          if (e.code === 'KeyA') input.left = true;
+          if (e.code === 'KeyD') input.right = true;
+          if (e.code === 'KeyW') input.up = true;
+          if (e.code === 'Space' || e.code === 'KeyW') { if (!input.jump) input.jumpPressed = true; input.jump = true; }
+          if (e.code === 'ArrowLeft') p2Input.left = true;
+          if (e.code === 'ArrowRight') p2Input.right = true;
+          if (e.code === 'ArrowUp' || e.code === 'Enter' || e.code === 'ShiftRight') { p2Input.jumpPressed = true; p2Input.jump = true; }
+        } else {
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+          if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+          if (e.code === 'ArrowUp' || e.code === 'KeyW') input.up = true;
+          if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+            if (!input.jump) input.jumpPressed = true;
+            input.jump = true;
+          }
+        }
+        if (e.code === 'KeyC' || e.code === 'ArrowDown' || e.code === 'KeyS') triggerDodge();
+        if (e.code === 'KeyE' || e.code === 'ShiftLeft') triggerAction();
+        if (e.code === 'KeyQ' || e.code === 'Tab') { e.preventDefault(); swapBrother(); }
+        if (e.key === '1') activatePower('cheetah');
+        if (e.key === '2') activatePower('falcon');
+        if (e.key === '3') activatePower('octopus');
+        if (e.key === '4') activatePower('beaver');
+        if (e.key === '5') activatePower('gecko');
+        if (e.key === '6') activatePower('eel');
+        if (e.key === '7') activatePower('kangaroo');
+        if (e.key === '8') activatePower('trex');
+      });
+      window.addEventListener('keyup', e => {
+        if (e.code === 'ArrowLeft') { input.left = false; p2Input.left = false; }
+        if (e.code === 'ArrowRight') { input.right = false; p2Input.right = false; }
+        if (e.code === 'KeyA') input.left = false;
+        if (e.code === 'KeyD') input.right = false;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') { input.up = false; p2Input.jump = false; }
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') input.jump = false;
+      });
+
+      function bindHold(id, onDown, onUp) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const down = e => { e.preventDefault(); el.classList.add('pressed'); onDown(); };
+        const up = e => { e.preventDefault(); el.classList.remove('pressed'); if (onUp) onUp(); };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('pointerleave', up);
+      }
+      bindHold('btnLeft', () => { input.left = true; }, () => { input.left = false; });
+      bindHold('btnRight', () => { input.right = true; }, () => { input.right = false; });
+      bindHold('btnUp', () => { input.up = true; }, () => { input.up = false; });
+      bindHold('btnJump', () => { input.jump = true; input.jumpPressed = true; }, () => { input.jump = false; });
+      bindHold('btnAction', () => triggerAction(), null);
+      bindHold('btnDodge', () => triggerDodge(), null);
+      document.getElementById('brotherPill').addEventListener('click', swapBrother);
+
+      document.querySelectorAll('.disc-btn').forEach(btn => {
+        btn.addEventListener('click', () => activatePower(btn.getAttribute('data-power')));
+      });
+
+      document.getElementById('menuBtn').onclick = () => {
+        paused = true;
+        renderMissionCards();
+        document.getElementById('titleOverlay').classList.remove('hidden');
+      };
+      document.getElementById('playFirstBtn').onclick = () => loadMission(0);
+      document.getElementById('journalBtn').onclick = openJournal;
+      document.getElementById('openJournalTitleBtn').onclick = openJournal;
+      document.getElementById('coopBtn').onclick = () => {
+        coopMode = !coopMode;
+        document.getElementById('coopBtn').textContent = coopMode ? '👥 2P Co-Op' : '👥 1P';
+        showBanner(coopMode ? '👥 2-Player Co-Op ON! (P1: WASD • P2: Arrows or 2 Gamepads)' : '🔵 1-Player Tag-Team Mode', '#1D6F7A');
+      };
+      document.getElementById('muteBtn').onclick = () => {
+        muted = !muted;
+        if (muted && window.speechSynthesis) window.speechSynthesis.cancel();
+        document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊';
+      };
+
+      // Respect Unified Hub tab visibility (pause RAF updates & audio when hidden)
+      window.addEventListener('message', e => {
+        if (e && e.data && e.data.type === 'HUB_VISIBILITY') {
+          hiddenByHub = !e.data.visible;
+        }
+      });
+
+      // Customize Explorer Names modal (for public shareable template!)
+      const custBtnEl = document.getElementById('customizeNamesBtn');
+      if (custBtnEl) {
+        custBtnEl.onclick = () => {
+          openModal(`
+            <h2>✏️ Customize Your Explorers</h2>
+            <p>Enter any two explorer names — saved privately in your browser!</p>
+            <div style="display:flex;flex-direction:column;gap:10px;margin:12px 0;">
+              <label style="font-weight:700;font-size:14px;">🔵 Cobalt Explorer Name:<br><input id="inpHero1" value="${BRAND.hero1Name}" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid #CBD5E1;font-size:16px;margin-top:4px;"></label>
+              <label style="font-weight:700;font-size:14px;">🟢 Emerald Explorer Name:<br><input id="inpHero2" value="${BRAND.hero2Name}" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid #CBD5E1;font-size:16px;margin-top:4px;"></label>
+            </div>
+            <div class="btn-row">
+              <button class="big-btn" id="saveNamesBtn" type="button">Save Explorer Names</button>
+              <button class="big-btn soft" id="cancelNamesBtn" type="button">Cancel</button>
+            </div>
+          `);
+          document.getElementById('cancelNamesBtn').onclick = closeModal;
+          document.getElementById('saveNamesBtn').onclick = () => {
+            const n1 = (document.getElementById('inpHero1').value || '').trim().slice(0, 18) || 'Kai';
+            const n2 = (document.getElementById('inpHero2').value || '').trim().slice(0, 18) || 'Leo';
+            BRAND.hero1Name = n1; BRAND.hero2Name = n2;
+            try { localStorage.setItem(NAME_KEY, JSON.stringify({ n1, n2 })); } catch (e) {}
+            applyBrandUI();
+            closeModal();
+          };
+        };
+      }
+
+      // Async boot: load brand_config.json + content_packs.json + optional Tailnet progress sync!
+      Promise.all([
+        fetch('./brand_config.json?v=30').then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch('./content_packs.json?v=30').then(r => r.ok ? r.json() : null).catch(() => null),
+      ]).then(([bCfg, pack]) => {
+        if (bCfg) BRAND = Object.assign(BRAND, bCfg);
+        if (BRAND.allowNameCustomization) {
+          try {
+            const cn = JSON.parse(localStorage.getItem(NAME_KEY) || 'null');
+            if (cn && cn.n1) BRAND.hero1Name = cn.n1;
+            if (cn && cn.n2) BRAND.hero2Name = cn.n2;
+          } catch (e) {}
+        }
+        if (pack && Array.isArray(pack.missions) && pack.missions.length) {
+          MISSIONS = pack.missions;
+        }
+        applyBrandUI();
+        renderMissionCards();
+        if (BRAND.enableTailnetSync) {
+          fetch('/api/progress').then(r => r.ok ? r.json() : null).then(remote => {
+            if (remote && Array.isArray(remote.completed)) {
+              const mergedU = Array.from(new Set([...save.unlocked, ...(remote.unlocked || [])]));
+              const mergedC = Array.from(new Set([...save.completed, ...(remote.completed || [])]));
+              const mergedS = Object.assign({}, remote.stars || {}, save.stars || {});
+              save = { unlocked: mergedU, completed: mergedC, stars: mergedS, season3Unlocked: Boolean(save.season3Unlocked || remote.season3Unlocked) };
+              try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+              renderMissionCards();
+              updateBeltUI();
+            }
+          }).catch(() => {});
+        }
+      });
+
+      renderMissionCards();
+      updateBeltUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

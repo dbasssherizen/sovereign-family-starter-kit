@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Kids Sanctuary • Multi-World Offline Shell</title>
+  <style>
+    :root, [data-theme="light"] {
+      --surface: #FAF8F4; --card: #FFFFFF; --ink: #1C1917; --brand: #2D5A3D; --border: #E5E0D6;
+    }
+    [data-theme="dark"] {
+      --surface: #0B1422; --card: #162338; --ink: #F1F5F9; --brand: #3B82F6; --border: #253856;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--surface); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .shell { display: flex; flex-direction: column; width: 100%; height: 100dvh; }
+    .nav { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px; background: var(--surface); border-bottom: 1.5px solid var(--border); }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; flex: 1; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { flex: 0 0 auto; min-height: 42px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--card); color: var(--ink); font-weight: 800; font-size: 13.5px; cursor: pointer; scroll-snap-align: start; touch-action: manipulation; }
+    .tab[aria-selected="true"] { background: var(--brand); color: #FFFFFF; border-color: var(--brand); }
+    .stage { position: relative; flex: 1; min-height: 0; }
+    .frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; }
+    .frame.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <nav class="nav" role="tablist" aria-label="Kids Worlds">
+      <div class="tabs">
+        <button class="tab" role="tab" data-tab="game" aria-selected="true" onclick="switchTab('game')">🐾 Creature Quest</button>
+        <button class="tab" role="tab" data-tab="fieldkit" aria-selected="false" onclick="switchTab('fieldkit')">🧭 Field Kit</button>
+      </div>
+      <button class="tab" type="button" onclick="toggleTheme()" aria-label="Toggle Bedtime Mode">🌙</button>
+    </nav>
+    <main class="stage">
+      <iframe id="frame-game" class="frame active" title="Creature Quest" src="../03-creature-quest-engine/web/index.html" allow="autoplay"></iframe>
+      <iframe id="frame-fieldkit" class="frame" title="Field Kit" data-src="../02-progressive-field-kit/creature_discs_print_template.html"></iframe>
+    </main>
+  </div>
+  <script>
+    let active = 'game';
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+    }
+    function switchTab(id) {
+      const prev = document.getElementById('frame-' + active);
+      if (prev && prev.contentWindow) {
+        try { prev.contentWindow.postMessage({ type: 'HUB_VISIBILITY', visible: false }, '*'); } catch (e) {}
+        try { if (prev.contentWindow.speechSynthesis) prev.contentWindow.speechSynthesis.cancel(); } catch (e) {}
+      }
+      const next = document.getElementById('frame-' + id);
+      if (!next) return;
+      if (next.dataset.src && !next.src) next.src = next.dataset.src;
+      document.querySelectorAll('.frame').forEach(f => f.classList.toggle('active', f === next));
+      document.querySelectorAll('.tab[data-tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === id ? 'true' : 'false'));
+      active = id;
+      if (next.contentWindow) {
+        try { next.contentWindow.postMessage({ type: 'HUB_VISIBILITY', visible: true }, '*'); } catch (e) {}
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.DS_Store
+.env
+*.log
+__pycache__/
+*.pyc
+node_modules/
+builds/
+.godot/
+bassbros_progress.json
