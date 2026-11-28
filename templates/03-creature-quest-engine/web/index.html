@@ -282,7 +282,7 @@
     <!-- Title / Mission Select Overlay -->
     <div class="overlay" id="titleOverlay">
       <div class="card">
-        <img class="hero-img" src="./bass_bros_hero.jpg" alt="Creature Power Wildlife Adventure" onerror="this.style.display='none'" />
+        <img class="hero-img" src="./hero_banner.jpg" alt="Creature Power Wildlife Adventure" onerror="this.style.display='none'" />
         <h1 id="gameTitleHeading">🐾 Wild Bass Brothers: Creature Power!</h1>
         <p id="gameTagline">Join <strong>Baldwin</strong> (Cobalt Vest) &amp; <strong>Ailey</strong> (Emerald Vest) on wildlife rescue missions! Scan creatures to unlock real-science <strong>Creature Power Discs</strong>, earn 3-Star Passport Mastery, and unlock Season 3 Extreme Frontiers.</p>
         <div id="passportSummaryBar" style="background:#EBF3EE;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:700;color:#2D5A3D;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
@@ -1236,8 +1236,8 @@
       };
 
       const charSprites = { baldwin: new Image(), ailey: new Image() };
-      charSprites.baldwin.src = './sprite_baldwin.png?v=25';
-      charSprites.ailey.src = './sprite_ailey.png?v=25';
+      charSprites.baldwin.src = './sprite_explorer_1.png?v=25';
+      charSprites.ailey.src = './sprite_explorer_2.png?v=25';
 
       // --- Draw Studio-Grade Full-Body Explorer Brother Sprite (Transparent PNG + Dynamic Motion & Creature Suits) ---
       function drawBrother(x, y, h, who, facing, powerId, vx = 0, vy = 0) {
