@@ -291,7 +291,7 @@
         <p id="gameTagline">Team up across Mars, Saturn's Icy Rings, Moon Craters &amp; Deep Space! Collect <strong>Spacecraft &amp; Rover Power Discs</strong>, rescue friendly science probes, and earn 3-Star Mission Mastery.</p>
         <div id="passportSummaryBar" style="background:#EBF3EE;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:700;color:#2D5A3D;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
           <span id="starsSummary">⭐ 0 / 24 Stars</span>
-          <span id="seasonSummary">Season 3 Backlog: Complete 3 missions to unlock!</span>
+          <span id="seasonSummary">Deep Space Bonus Missions (6–8): Complete 3 missions to unlock!</span>
         </div>
         <div class="mission-grid" id="missionGrid"></div>
         <div class="btn-row">
@@ -935,8 +935,8 @@
           </div>`;
         }).join('');
         const s3Btn = !isSeason3Open()
-          ? `<button class="big-btn blue" id="unlockS3Btn" type="button">🔓 Unlock Season 3 Backlog Now</button>`
-          : `<span style="font-weight:800;color:#2D5A3D">🌟 Season 3 Extreme Frontiers Unlocked!</span>`;
+          ? `<button class="big-btn blue" id="unlockS3Btn" type="button">🔓 Unlock Deep Space Bonus Missions Now</button>`
+          : `<span style="font-weight:800;color:#2D5A3D">🌟 Deep Space Bonus Missions Unlocked!</span>`;
         openModal(`
           <h2>📓 ${BRAND.teamName} Explorer Passport</h2>
           <p>⭐ <strong>${totalStars} / ${maxStars} Stars</strong> • ${save.unlocked.length} / 8 Discs • ${save.completed.length} / ${MISSIONS.length} Missions Rescued</p>
@@ -953,7 +953,7 @@
           persistSave();
           renderMissionCards();
           closeModal();
-          showBanner('🌟 Season 3 Backlog Unlocked! (Arctic, Amazon & Deep Sea)', '#0284C7');
+          showBanner('🌟 Deep Space Bonus Missions (6–8) Unlocked!', '#0284C7');
         };
       }
 
@@ -964,14 +964,14 @@
         const snSum = document.getElementById('seasonSummary');
         if (sSum) sSum.textContent = `⭐ ${totalStars} / ${maxStars} Stars • ${save.completed.length}/${MISSIONS.length} Rescued`;
         if (snSum) snSum.textContent = isSeason3Open()
-          ? '🌟 Season 3 Unlocked!'
-          : `Season 3 unlocks at 3 rescues (${save.completed.length}/3)`;
+          ? '🌟 Deep Space Bonus Missions Unlocked!'
+          : `Deep Space Bonus (6–8) unlocks at 3 missions (${save.completed.length}/3)`;
 
         const grid = document.getElementById('missionGrid');
         grid.innerHTML = MISSIONS.map((m, idx) => {
           const locked = (m.season === 3) && !isSeason3Open();
           const st = (save.stars && save.stars[m.id]) || (save.completed.includes(m.id) ? 3 : 0);
-          const starStr = st > 0 ? ('⭐'.repeat(st) + '☆'.repeat(3 - st)) : (locked ? '🔒 Season 3' : '▶ Play');
+          const starStr = st > 0 ? ('⭐'.repeat(st) + '☆'.repeat(3 - st)) : (locked ? '🔒 Bonus' : '▶ Play');
           return `<button class="mission-card" data-mid="${idx}" ${locked ? 'disabled style="opacity:0.55;cursor:not-allowed"' : ''} type="button">
             <div class="m-title">${m.rescueEmoji} ${m.name}</div>
             <div class="m-sub">${m.subtitle}</div>
@@ -1463,9 +1463,10 @@
         const m = curMission || MISSIONS[0];
         const bKey = BIOME_KEYS[m.id] || 'savanna';
         const bgImg = ensureBiomeLoaded(bKey);
-        // Reserve clean space for bottom control dock so ground & characters sit ABOVE all buttons!
-        const dockReserve = w < 640 ? 186 : 162;
-        const playH = Math.max(260, h - dockReserve);
+        // Measure real bottom control dock height so ground & deep-trench players ALWAYS stay cleanly ABOVE all buttons!
+        const dockEl = document.querySelector('.hud-bottom');
+        const dockReserve = dockEl ? Math.ceil(dockEl.getBoundingClientRect().height) + 18 : (w < 640 ? 228 : 176);
+        const playH = Math.max(220, h - dockReserve);
 
         // 1. High-Res Painted Parallax Backdrop (framed to the playfield above the dock)
         if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
@@ -1489,8 +1490,18 @@
         }
 
         const scale = Math.min(1.12, Math.max(0.68, playH / 460));
-        // Anchor ground (world y=420) right above the bottom control dock!
-        const yOff = playH - 430 * scale;
+        // Anchor ground above the bottom dock AND smoothly pan vertically if player enters a deep crater trench or climbs high!
+        const baseYOff = playH - 430 * scale;
+        const playerFootScreenY = baseYOff + (py + player.h) * scale;
+        const playerHeadScreenY = baseYOff + (py - 28) * scale;
+        let targetYOff = baseYOff;
+        if (playerFootScreenY > playH - 22) {
+          targetYOff -= (playerFootScreenY - (playH - 22));
+        } else if (playerHeadScreenY < 64) {
+          targetYOff += (64 - playerHeadScreenY);
+        }
+        cam.y = (typeof cam.y === 'number') ? (cam.y + (targetYOff - cam.y) * 0.18) : targetYOff;
+        const yOff = cam.y;
 
         ctx.save();
         ctx.translate(0, yOff);
