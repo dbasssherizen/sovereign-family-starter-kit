@@ -629,6 +629,11 @@ body[data-play-mode="toddler"] .explorer-only {
   display: none !important;
 }
 
+body[data-in-pack="true"] .studio-header,
+body[data-in-pack="true"] .explorer-bar {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -347,6 +347,7 @@
 
   function renderLauncher() {
     document.body.dataset.calmNight = 'false';
+    document.body.dataset.inPack = 'false';
     const launcher = document.getElementById('launcher-view');
     const workspace = document.getElementById('workspace-view');
     launcher.classList.remove('hidden');
@@ -957,6 +958,7 @@
       return;
     }
     document.body.dataset.calmNight = String(pack.id === 'calm-bedtime-seasons');
+    document.body.dataset.inPack = 'true';
     document.getElementById('launcher-view').classList.add('hidden');
     const ws = document.getElementById('workspace-view');
     ws.classList.remove('hidden');
