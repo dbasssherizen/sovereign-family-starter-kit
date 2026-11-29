@@ -1,0 +1,19 @@
+{
+  "name": "Cosmic Explorers: Rover & Planet Quest",
+  "short_name": "Cosmic Quest",
+  "description": "60Hz/120Hz 2-Player Mars, Saturn & Solar System Adventure with 8 Space Powers",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0f172a",
+  "theme_color": "#182442",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

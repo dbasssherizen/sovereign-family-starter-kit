@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#2d5a3d" />
   <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <title>Sovereign Theme Packs Studio — 12 Offline Learning &amp; Family Worlds</title>
   <link rel="stylesheet" href="./engine/theme-pack-engine.css" />
 </head>
@@ -72,5 +74,12 @@
   <script src="./packs/packs-classroom-pedagogy.js"></script>
   <script src="./packs/packs-family-rhythm.js"></script>
   <script src="./engine/theme-pack-engine.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
