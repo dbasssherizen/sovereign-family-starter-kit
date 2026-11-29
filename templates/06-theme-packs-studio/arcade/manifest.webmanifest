@@ -1,0 +1,13 @@
+{
+  "name": "Sovereign Learning Arcade (5 Mini-Games)",
+  "short_name": "Learning Arcade",
+  "description": "5 Calm Offline Mini-Games: Memory Match, Phonics Rhyme Rocket, Fraction Pizza & Frog Hop, Color & Pattern Loom, and Bridge Builder Lab",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf8f4",
+  "theme_color": "#2d5a3d",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2d5a3d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <title>Sovereign Learning Arcade — 5 Calm Offline Mini-Games</title>
+  <style>
+    :root { --bg: #faf8f4; --surface: #ffffff; --alt: #f3efe6; --border: #d9d1c2; --text: #1f2924; --muted: #526058; --brand: #2d5a3d; --brand-soft: #e6f0e9; --accent: #c96f16; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; background: var(--bg); color: var(--text); padding: max(0.85rem, env(safe-area-inset-top)) 1rem max(2.5rem, env(safe-area-inset-bottom)); }
+    main { max-width: 980px; margin: 0 auto; }
+    button { min-height: 44px; padding: 0.45rem 0.9rem; border-radius: 999px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; font-size: 0.9rem; cursor: pointer; touch-action: manipulation; }
+    button:hover { border-color: var(--brand); }
+    button[aria-pressed="true"], .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.7rem; padding: 0.9rem 1.1rem; border-radius: 16px; background: var(--surface); border: 1.5px solid var(--border); margin-bottom: 0.85rem; }
+    h1 { margin: 0; font-family: Georgia, serif; font-size: 1.38rem; color: var(--brand); }
+    .tabs { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.4rem; margin-bottom: 0.85rem; }
+    .tabs button { flex: 0 0 auto; white-space: nowrap; }
+    .stage { background: var(--surface); border: 1.5px solid var(--border); border-radius: 18px; padding: 1.1rem; box-shadow: 0 6px 20px rgba(27,42,34,0.06); }
+    .banner { padding: 0.7rem 0.95rem; border-radius: 12px; background: var(--brand-soft); border: 1.5px solid var(--brand); font-weight: 700; color: var(--brand); margin-bottom: 0.85rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+
+    /* Game 1: Memory Match */
+    .mem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.65rem; }
+    .mem-card { min-height: 108px; border-radius: 14px; font-size: 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; background: var(--alt); border: 2px solid var(--border); }
+    .mem-card.open, .mem-card.matched { background: var(--surface); border-color: var(--brand); }
+    .mem-card.matched { background: var(--brand-soft); }
+    .mem-word { font-size: 0.78rem; font-weight: 800; color: var(--brand); }
+
+    /* Game 2: Phonics Rhyme Rocket */
+    .word-stage { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: center; padding: 1rem; border-radius: 14px; background: #0f172a; color: #f8fafc; margin-bottom: 0.9rem; }
+    .tile-row { display: flex; flex-wrap: wrap; gap: 0.45rem; justify-content: center; margin-bottom: 0.75rem; }
+    .phonic-tile { min-width: 64px; font-size: 1.15rem; font-weight: 800; }
+
+    /* Game 3: Fraction Pizza & Frog Hop */
+    .split-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0.9rem; }
+    .subcard { padding: 0.95rem; border-radius: 14px; background: var(--alt); border: 1.5px solid var(--border); }
+    .numline { display: flex; gap: 0.3rem; flex-wrap: wrap; margin: 0.65rem 0; }
+    .pad-node { min-width: 40px; min-height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; border: 2px solid var(--border); background: var(--surface); }
+    .pad-node.frog { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .pad-node.target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+
+    /* Game 4: Watercolor & Pattern Loom */
+    .swatch { width: 100%; height: 92px; border-radius: 14px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; margin: 0.6rem 0; transition: background-color 0.3s ease; }
+    .pattern-strip { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; font-size: 1.8rem; margin: 0.65rem 0; }
+
+    /* Game 5: Bridge Builder */
+    .bridge-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; margin: 0.8rem 0; padding: 0.9rem 0.6rem; border-radius: 14px; background: linear-gradient(180deg, #bae6fd 0%, #7dd3fc 62%, #0284c7 62%, #0369a1 100%); }
+    .bridge-slot { min-height: 76px; border-radius: 10px; border: 2px dashed rgba(255,255,255,0.85); background: rgba(255,255,255,0.22); color: #0f172a; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.84rem; }
+    .bridge-slot.filled { border-style: solid; background: #fef3c7; border-color: #92400e; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>🎮 Sovereign Learning Arcade</h1>
+        <div style="font-size:0.86rem;color:var(--muted);">5 Calm Offline Mini-Games • Reading • Math • Color &amp; Patterns • Structural Engineering</div>
+      </div>
+      <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+        <span id="star-counter" style="display:inline-flex;align-items:center;padding:0.35rem 0.8rem;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:800;">⭐ 0 Stars</span>
+        <a href="../index.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0.4rem 0.85rem;border-radius:999px;border:1.5px solid var(--border);text-decoration:none;font-weight:700;color:var(--text);">⬅ 12 Theme Packs</a>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Choose a Mini-Game">
+      <button type="button" role="tab" data-game="memory" aria-pressed="true">🎵 Sound &amp; Animal Memory</button>
+      <button type="button" role="tab" data-game="phonics" aria-pressed="false">🔤 Phonics Rhyme Rocket</button>
+      <button type="button" role="tab" data-game="math" aria-pressed="false">🔢 Fraction Pizza &amp; Frog Hop</button>
+      <button type="button" role="tab" data-game="color" aria-pressed="false">🎨 Color Mixer &amp; Patterns</button>
+      <button type="button" role="tab" data-game="bridge" aria-pressed="false">🌉 Bridge Builder Lab</button>
+    </nav>
+
+    <section id="arcade-stage" class="stage" aria-live="polite"></section>
+  </main>
+
+  <script>
+    (() => {
+      const PENT = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+      let actx = null;
+      let stars = parseInt(localStorage.getItem('arcade_stars_v1') || '0', 10) || 0;
+      let activeGame = 'memory';
+
+      function chime(i = 3, dur = 0.35) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!actx) actx = new AC();
+          if (actx.state === 'suspended') actx.resume();
+          const now = actx.currentTime;
+          const osc = actx.createOscillator();
+          const g = actx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(PENT[Math.abs(i) % PENT.length], now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.16, now + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(g); g.connect(actx.destination);
+          osc.start(now); osc.stop(now + dur + 0.03);
+        } catch {}
+      }
+
+      function celebrate(msg) {
+        stars++;
+        try { localStorage.setItem('arcade_stars_v1', String(stars)); } catch {}
+        document.getElementById('star-counter').textContent = `⭐ ${stars} Stars`;
+        [0, 2, 4, 5].forEach((n, idx) => setTimeout(() => chime(n, 0.42), idx * 80));
+        try {
+          const a = new Audio('../audio/spotted.mp3');
+          a.volume = 0.9;
+          a.play().catch(() => {});
+        } catch {}
+      }
+
+      function speakWord(txt) {
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(txt);
+            u.rate = 0.92;
+            window.speechSynthesis.speak(u);
+          }
+        } catch {}
+      }
+
+      // GAME 1: SOUND & ANIMAL MEMORY MATCH
+      let memSize = 6;
+      function renderMemory(root) {
+        const PAIRS = [
+          { icon: '🐙', word: 'Octopus' }, { icon: '🦋', word: 'Monarch' }, { icon: '🦉', word: 'Snowy Owl' },
+          { icon: '🐢', word: 'Sea Turtle' }, { icon: '🚀', word: 'Rocket' }, { icon: '🦕', word: 'Dino' },
+        ];
+        const chosen = PAIRS.slice(0, memSize / 2);
+        const deck = [...chosen, ...chosen].map((c, idx) => ({ ...c, uid: idx, open: false, matched: false }))
+          .sort(() => Math.random() - 0.5);
+        let picked = [];
+
+        const draw = () => {
+          root.innerHTML = `
+            <div class="banner">
+              <span>🎵 Tap cards to hear &amp; match pairs! (${deck.filter(d => d.matched).length / 2}/${chosen.length} pairs)</span>
+              <div style="display:flex;gap:0.35rem;">
+                <button type="button" id="m-easy" aria-pressed="${memSize === 6}">🐣 Toddler (6)</button>
+                <button type="button" id="m-exp" aria-pressed="${memSize === 12}">🧭 Explorer (12)</button>
+              </div>
+            </div>
+            <div class="mem-grid" id="mem-grid"></div>
+          `;
+          root.querySelector('#m-easy').onclick = () => { memSize = 6; renderMemory(root); };
+          root.querySelector('#m-exp').onclick = () => { memSize = 12; renderMemory(root); };
+          const g = root.querySelector('#mem-grid');
+          deck.forEach((card) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `mem-card${card.open ? ' open' : ''}${card.matched ? ' matched' : ''}`;
+            b.innerHTML = card.open || card.matched ? `<span>${card.icon}</span><span class="mem-word">${card.word}</span>` : '<span>🌿</span>';
+            b.onclick = () => {
+              if (card.open || card.matched || picked.length >= 2) return;
+              card.open = true;
+              chime(card.uid);
+              speakWord(card.word);
+              picked.push(card);
+              draw();
+              if (picked.length === 2) {
+                const [a, c2] = picked;
+                if (a.word === c2.word) {
+                  a.matched = c2.matched = true;
+                  picked = [];
+                  celebrate();
+                  draw();
+                } else {
+                  setTimeout(() => { a.open = c2.open = false; picked = []; draw(); }, 700);
+                }
+              }
+            };
+            g.appendChild(b);
+          });
+        };
+        draw();
+      }
+
+      // GAME 2: PHONICS RHYME ROCKET
+      function renderPhonics(root) {
+        const ONSETS = ['c', 'b', 's', 'st', 'sh', 'fl'];
+        const RIMES = ['at', 'ar', 'ip', 'un', 'og'];
+        const VALID = new Set(['cat','bat','sat','flat','car','bar','star','sip','ship','flip','bun','sun','stun','bog','fog','clog']);
+        let onset = 'st';
+        let rime = 'ar';
+        let fuel = 0;
+
+        const draw = () => {
+          const word = onset + rime;
+          const isReal = VALID.has(word);
+          root.innerHTML = `
+            <div class="banner"><span>🔤 Combine beginning + ending sounds to fuel the Mars Rocket!</span><span>🚀 Fuel: ${fuel} / 4</span></div>
+            <div class="word-stage">
+              <div style="font-size:2.4rem;font-weight:900;letter-spacing:2px;">${onset.toUpperCase()} + ${rime.toUpperCase()} = <span style="color:#fde047;">${word.toUpperCase()}</span></div>
+              <button type="button" id="btn-launch-word" class="btn-accent">${isReal ? '🔊 Sound Out & Fuel Rocket!' : '🔊 Try Another Rhyme!'}</button>
+            </div>
+            <div style="text-align:center;font-size:0.85rem;font-weight:700;color:var(--muted);margin-bottom:0.35rem;">Beginning Sound:</div>
+            <div class="tile-row" id="onsets"></div>
+            <div style="text-align:center;font-size:0.85rem;font-weight:700;color:var(--muted);margin-bottom:0.35rem;">Rhyme Family:</div>
+            <div class="tile-row" id="rimes"></div>
+          `;
+          ONSETS.forEach((o) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'phonic-tile'; b.setAttribute('aria-pressed', String(onset === o));
+            b.textContent = o; b.onclick = () => { onset = o; chime(2); draw(); };
+            root.querySelector('#onsets').appendChild(b);
+          });
+          RIMES.forEach((r) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'phonic-tile'; b.setAttribute('aria-pressed', String(rime === r));
+            b.textContent = `-${r}`; b.onclick = () => { rime = r; chime(4); draw(); };
+            root.querySelector('#rimes').appendChild(b);
+          });
+          root.querySelector('#btn-launch-word').onclick = () => {
+            speakWord(`${onset}... ${rime}... ${word}!`);
+            if (isReal) {
+              fuel = (fuel + 1) % 5;
+              celebrate();
+              draw();
+            } else {
+              chime(0);
+            }
+          };
+        };
+        draw();
+      }
+
+      // GAME 3: FRACTION PIZZA & NUMBER-LINE FROG HOP
+      function renderMath(root) {
+        const ORDERS = [
+          { label: '1/2 (Half a Pizza)', slices: 4, need: 2 },
+          { label: '1/4 (One Quarter)', slices: 4, need: 1 },
+          { label: '3/4 (Three Quarters)', slices: 4, need: 3 },
+        ];
+        let ordIdx = 0;
+        let selected = 0;
+        let frogPos = 0;
+        let targetPos = 8;
+
+        const draw = () => {
+          const ord = ORDERS[ordIdx];
+          root.innerHTML = `
+            <div class="split-two">
+              <div class="subcard">
+                <h3 style="margin:0 0 0.35rem;">🍕 Fraction Pizza Bakery</h3>
+                <p style="margin:0 0 0.6rem;font-size:0.9rem;">Order: <strong>${ord.label}</strong> (${selected}/${ord.slices} slices served)</p>
+                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+                  <button type="button" id="add-slice">🍕 Add 1/4 Slice</button>
+                  <button type="button" id="clear-slice">🔄 Clear</button>
+                  <button type="button" id="serve-pizza" class="btn-primary">✨ Serve Order!</button>
+                </div>
+                <div id="pizza-msg" style="font-weight:700;color:var(--brand);font-size:0.88rem;"></div>
+              </div>
+              <div class="subcard">
+                <h3 style="margin:0 0 0.35rem;">🐸 Number-Line Frog Hop</h3>
+                <p style="margin:0 0 0.4rem;font-size:0.9rem;">Hop the frog from <strong>${frogPos}</strong> to lilypad <strong>${targetPos}</strong>!</p>
+                <div class="numline" id="numline"></div>
+                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                  <button type="button" id="hop1">+1 Hop</button>
+                  <button type="button" id="hop2">+2 Skip</button>
+                  <button type="button" id="hop5">+5 Big Leap</button>
+                  <button type="button" id="hop-reset">🔄 Reset</button>
+                </div>
+              </div>
+            </div>
+          `;
+          const nl = root.querySelector('#numline');
+          for (let i = 0; i <= 12; i++) {
+            const s = document.createElement('span');
+            s.className = `pad-node${i === frogPos ? ' frog' : ''}${i === targetPos ? ' target' : ''}`;
+            s.textContent = i === frogPos ? '🐸' : String(i);
+            nl.appendChild(s);
+          }
+          root.querySelector('#add-slice').onclick = () => { selected = Math.min(ord.slices, selected + 1); chime(selected + 1); draw(); };
+          root.querySelector('#clear-slice').onclick = () => { selected = 0; draw(); };
+          root.querySelector('#serve-pizza').onclick = () => {
+            if (selected === ord.need) {
+              celebrate();
+              ordIdx = (ordIdx + 1) % ORDERS.length;
+              selected = 0;
+              draw();
+              root.querySelector('#pizza-msg').textContent = '⭐ Delicious! Exact fraction!';
+            } else {
+              chime(0);
+              root.querySelector('#pizza-msg').textContent = `Try ${ord.need} out of ${ord.slices} slices!`;
+            }
+          };
+          const hop = (n) => {
+            frogPos = Math.min(12, frogPos + n);
+            chime(frogPos);
+            if (frogPos === targetPos) {
+              celebrate();
+              targetPos = targetPos === 8 ? 11 : targetPos === 11 ? 6 : 8;
+              frogPos = 0;
+            }
+            draw();
+          };
+          root.querySelector('#hop1').onclick = () => hop(1);
+          root.querySelector('#hop2').onclick = () => hop(2);
+          root.querySelector('#hop5').onclick = () => hop(5);
+          root.querySelector('#hop-reset').onclick = () => { frogPos = 0; draw(); };
+        };
+        draw();
+      }
+
+      // GAME 4: WATERCOLOR MIXER & PATTERN LOOM
+      function renderColor(root) {
+        let picks = [];
+        const PATTERNS = [
+          { seq: ['🍂', '🌰', '🍂', '🌰', '🍂'], ans: '🌰', opts: ['🌰', '🍂', '🌸'] },
+          { seq: ['🦋', '🦋', '🌻', '🦋', '🦋'], ans: '🌻', opts: ['🦋', '🌻', '🐢'] },
+        ];
+        let pIdx = 0;
+
+        const mixName = () => {
+          const s = [...new Set(picks)].sort().join('+');
+          if (s === 'blue+yellow') return { hex: '#2d8a4e', label: '🌿 Emerald Green! (Blue + Yellow)' };
+          if (s === 'red+yellow') return { hex: '#ea580c', label: '🍊 Warm Sunset Orange! (Red + Yellow)' };
+          if (s === 'blue+red') return { hex: '#7c3aed', label: '🍇 Royal Violet! (Red + Blue)' };
+          if (s === 'blue+red+yellow') return { hex: '#6b4f35', label: '🐻 Cozy Teddy Brown! (All 3 Primaries)' };
+          if (s === 'red') return { hex: '#dc2626', label: '🍓 Ruby Red' };
+          if (s === 'yellow') return { hex: '#eab308', label: '☀️ Sunbeam Yellow' };
+          if (s === 'blue') return { hex: '#2563eb', label: '🌊 Ocean Blue' };
+          return { hex: '#f3efe6', label: 'Tap 2 primary colors to blend!' };
+        };
+
+        const draw = () => {
+          const m = mixName();
+          const pat = PATTERNS[pIdx];
+          root.innerHTML = `
+            <div class="split-two">
+              <div class="subcard">
+                <h3 style="margin:0 0 0.35rem;">🎨 Watercolor Pigment Mixer</h3>
+                <div class="swatch" style="background:${m.hex};color:${picks.length ? '#fff' : 'var(--text)'};">${m.label}</div>
+                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                  <button type="button" id="c-red">🔴 Red</button>
+                  <button type="button" id="c-yellow">🟡 Yellow</button>
+                  <button type="button" id="c-blue">🔵 Blue</button>
+                  <button type="button" id="c-clear">💧 Rinse Brush</button>
+                </div>
+              </div>
+              <div class="subcard">
+                <h3 style="margin:0 0 0.35rem;">🧶 Nature Pattern Quilt</h3>
+                <p style="margin:0;font-size:0.9rem;">What comes next in the pattern?</p>
+                <div class="pattern-strip">${pat.seq.join(' ')} <strong style="padding:0.2rem 0.6rem;border:2px dashed var(--accent);border-radius:10px;">?</strong></div>
+                <div style="display:flex;gap:0.45rem;flex-wrap:wrap;" id="pat-opts"></div>
+                <div id="pat-msg" style="margin-top:0.5rem;font-weight:700;color:var(--brand);"></div>
+              </div>
+            </div>
+          `;
+          root.querySelector('#c-red').onclick = () => { picks.push('red'); chime(1); if (new Set(picks).size >= 2) celebrate(); draw(); };
+          root.querySelector('#c-yellow').onclick = () => { picks.push('yellow'); chime(3); if (new Set(picks).size >= 2) celebrate(); draw(); };
+          root.querySelector('#c-blue').onclick = () => { picks.push('blue'); chime(5); if (new Set(picks).size >= 2) celebrate(); draw(); };
+          root.querySelector('#c-clear').onclick = () => { picks = []; draw(); };
+          pat.opts.forEach((opt) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.style.fontSize = '1.35rem'; b.textContent = opt;
+            b.onclick = () => {
+              if (opt === pat.ans) {
+                celebrate();
+                pIdx = (pIdx + 1) % PATTERNS.length;
+                draw();
+                root.querySelector('#pat-msg').textContent = '⭐ Pattern Master!';
+              } else {
+                chime(0);
+                root.querySelector('#pat-msg').textContent = 'Look closely at the repeating rhythm and try again!';
+              }
+            };
+            root.querySelector('#pat-opts').appendChild(b);
+          });
+        };
+        draw();
+      }
+
+      // GAME 5: BRIDGE BUILDER LAB
+      function renderBridge(root) {
+        const slots = [null, null, null, null];
+        let tool = 'arch';
+        let status = 'Place bridge pieces across all 4 river spans, then test Barnaby Bear’s crossing!';
+
+        const draw = () => {
+          root.innerHTML = `
+            <div class="banner"><span>🌉 ${status}</span><button type="button" id="btn-test-bridge" class="btn-accent">🐻 Test Crossing!</button></div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+              <button type="button" id="t-arch" aria-pressed="${tool === 'arch'}">🌉 Stone Arch (Strong)</button>
+              <button type="button" id="t-truss" aria-pressed="${tool === 'truss'}">📐 Triangle Truss (Super Strong)</button>
+              <button type="button" id="t-plank" aria-pressed="${tool === 'plank'}">🪵 Flat Plank</button>
+              <button type="button" id="t-clear">🔄 Clear Bridge</button>
+            </div>
+            <div class="bridge-slots" id="bridge-slots"></div>
+          `;
+          root.querySelector('#t-arch').onclick = () => { tool = 'arch'; draw(); };
+          root.querySelector('#t-truss').onclick = () => { tool = 'truss'; draw(); };
+          root.querySelector('#t-plank').onclick = () => { tool = 'plank'; draw(); };
+          root.querySelector('#t-clear').onclick = () => { slots.fill(null); status = 'River cleared! Pick arches or trusses to build.'; draw(); };
+          const box = root.querySelector('#bridge-slots');
+          slots.forEach((val, idx) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `bridge-slot${val ? ' filled' : ''}`;
+            b.textContent = val === 'arch' ? '🌉 Arch' : val === 'truss' ? '📐 Truss' : val === 'plank' ? '🪵 Plank' : `+ Span ${idx + 1}`;
+            b.onclick = () => { slots[idx] = tool; chime(idx + 2); draw(); };
+            box.appendChild(b);
+          });
+          root.querySelector('#btn-test-bridge').onclick = () => {
+            if (slots.some((s) => !s)) {
+              chime(0);
+              status = 'Oops! Fill all 4 river spans so Barnaby Bear has a complete bridge!';
+              draw();
+              return;
+            }
+            const strongCount = slots.filter((s) => s === 'arch' || s === 'truss').length;
+            if (strongCount >= 2) {
+              celebrate();
+              status = '🌟 HOORAY! Your arches & triangles held Barnaby Bear and the whole muffin cart safely across!';
+            } else {
+              chime(1);
+              status = 'Wiggle-wobble! Flat planks bend in the middle — try swapping at least 2 spans for 🌉 Arches or 📐 Trusses!';
+            }
+            draw();
+          };
+        };
+        draw();
+      }
+
+      function renderActive() {
+        document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.game === activeGame)));
+        const stage = document.getElementById('arcade-stage');
+        if (activeGame === 'memory') renderMemory(stage);
+        else if (activeGame === 'phonics') renderPhonics(stage);
+        else if (activeGame === 'math') renderMath(stage);
+        else if (activeGame === 'color') renderColor(stage);
+        else renderBridge(stage);
+      }
+
+      document.getElementById('star-counter').textContent = `⭐ ${stars} Stars`;
+      document.querySelectorAll('.tabs button').forEach((b) => {
+        b.addEventListener('click', () => { activeGame = b.dataset.game; chime(4); renderActive(); });
+      });
+      renderActive();
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>

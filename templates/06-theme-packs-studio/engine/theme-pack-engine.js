@@ -956,6 +956,67 @@
     controls.append(readBtn, stopBtn, prevBtn, nextBtn);
     card.append(title, body, controls);
 
+    // Local Family Voice-Note Keepsake Recorder (100% in-browser, zero cloud upload)
+    const vnBox = document.createElement('div');
+    vnBox.className = 'story-card';
+    const vnKey = `family_voicenote_${pack.id}`;
+    const savedNote = localStorage.getItem(vnKey);
+    vnBox.innerHTML = `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;">
+      <strong>🎙️ Family Voice-Note Keepsake (100% Local)</strong>
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+        <button type="button" id="btn-vn-rec" class="btn-soft">🎙️ Record 15s Note</button>
+        <button type="button" id="btn-vn-play" class="btn-primary"${savedNote ? '' : ' style="display:none;"'}>▶ Play Family Note</button>
+      </div>
+    </div><div id="vn-status" style="font-size:0.84rem;color:var(--astryx-text-muted);margin-top:0.35rem;">${savedNote ? 'Saved family greeting ready on this device!' : 'Record a parent, grandparent, or sibling greeting for this world.'}</div>`;
+    let recorder = null;
+    let chunks = [];
+    vnBox.querySelector('#btn-vn-rec').addEventListener('click', async () => {
+      const recBtn = vnBox.querySelector('#btn-vn-rec');
+      const st = vnBox.querySelector('#vn-status');
+      if (recorder && recorder.state === 'recording') {
+        recorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        st.textContent = 'Microphone recording requires HTTPS or localhost.';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+        recorder.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(chunks, { type: 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            try { localStorage.setItem(vnKey, reader.result); } catch {}
+            vnBox.querySelector('#btn-vn-play').style.display = 'inline-flex';
+            recBtn.textContent = '🎙️ Re-Record Note';
+            st.textContent = '⭐ Family voice note saved locally on this device!';
+            showToast('🎙️ Family voice note saved!');
+          };
+          reader.readAsDataURL(blob);
+        };
+        recorder.start();
+        recBtn.textContent = '⏹ Stop Recording';
+        st.textContent = 'Recording… speak warmly, then tap Stop (auto-stops at 15s).';
+        window.setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 15000);
+      } catch {
+        st.textContent = 'Microphone permission was declined.';
+      }
+    });
+    vnBox.querySelector('#btn-vn-play').addEventListener('click', () => {
+      const dataUrl = localStorage.getItem(vnKey);
+      if (!dataUrl) return;
+      stopSpeech();
+      const a = new Audio(dataUrl);
+      activeVoiceAudio = a;
+      a.play().catch(() => {});
+    });
+    container.appendChild(vnBox);
+
     // Special interactive calm breathing orb for Calm Bedtime & Seasons
     if (pack.id === 'calm-bedtime-seasons') {
       const calmBox = document.createElement('div');
@@ -1188,6 +1249,29 @@
       pickWarmVoice();
       window.speechSynthesis.onvoiceschanged = pickWarmVoice;
     }
+
+    document.getElementById('btn-morning-exercise')?.addEventListener('click', () => {
+      const pack = getPacks().find((p) => p.id === state.activePackId);
+      const dlg = document.getElementById('morning-exercise-dialog');
+      if (!pack || !dlg) return;
+      const sc = pack.scenes[state.sceneIndex] || pack.scenes[0];
+      document.getElementById('me-title').textContent = `🏫 Morning Exercise: ${pack.emoji} ${pack.title}`;
+      const img = document.getElementById('me-img');
+      img.src = sc.image || `./art/${sc.id}.webp`;
+      img.alt = sc.title;
+      const qs = [
+        { k: '1. Observe Closely', q: `What details, textures, or living patterns do you notice first in ${sc.title}?` },
+        { k: '2. Socratic Wonder', q: pack.challenge ? pack.challenge.question : `How do the characters or tools here help their community?` },
+        { k: '3. Real-World Bridge', q: `Where could we look for something like ${pack.powers[0]?.name || pack.title} in our own neighborhood or classroom today?` },
+      ];
+      const qBox = document.getElementById('me-questions');
+      qBox.innerHTML = qs.map((item) => `<div style="padding:0.85rem;border-radius:14px;background:var(--astryx-surface);border:1.5px solid var(--astryx-border);"><strong style="color:var(--astryx-brand);display:block;margin-bottom:0.25rem;">${item.k}</strong><span>${item.q}</span></div>`).join('');
+      if (!dlg.open) dlg.showModal();
+    });
+    document.getElementById('btn-close-me')?.addEventListener('click', () => {
+      const dlg = document.getElementById('morning-exercise-dialog');
+      if (dlg && dlg.open) dlg.close();
+    });
 
     document.getElementById('btn-share-pack')?.addEventListener('click', () => {
       syncUrlState(false);
