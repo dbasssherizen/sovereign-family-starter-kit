@@ -1,5 +1,81 @@
-/* Category 1: Early Childhood & Elementary Theme Packs (5 Packs) */
+/* Category 1: Early Childhood & Elementary Theme Packs (6 Packs) */
 window.SOVEREIGN_THEME_PACKS.push(
+  {
+    id: 'ocean-sanctuary',
+    category: 'early-childhood',
+    emoji: '🌊',
+    title: 'Living Ocean Sanctuary: Reef, Kelp & Blue Sea',
+    ageRange: 'Ages 1.5–8 (JK–3)',
+    summary: 'Calm watercolor marine sanctuary: spot Ollie the Octopus, Toby the Sea Turtle, and Luna the singing Humpback Whale!',
+    palette: ['#bae6fd', '#7dd3fc', '#0369a1'],
+    scenes: [
+      {
+        id: 'ocean-reef',
+        tabLabel: '🪸 Sunlit Reef',
+        title: 'Ollie’s Sunlit Coral Reef',
+        palette: ['#bae6fd', '#67e8f9', '#fde68a'],
+        targets: [
+          { id: 'octopus', icon: '🐙', label: 'Ollie the Octopus', cx: 30, cy: 64, hint: 'Look for warm coral-orange curly arms peeking from the purple coral arch!', fact: 'Octopuses have 3 hearts, blue blood, and can change both color and skin texture in a heartbeat!' },
+          { id: 'parrotfish', icon: '🐠', label: 'Rainbow Parrotfish', cx: 75, cy: 75, hint: 'Spot the pastel rainbow fish smiling near the golden sandy floor!', fact: 'Parrotfish nibble algae off coral and create over 600 pounds of clean white beach sand every year!' },
+          { id: 'manta', icon: '🪁', label: 'Gliding Manta Ray', cx: 72, cy: 33, hint: 'Look up high in the sunlit rays for graceful kite-like wings!', fact: 'Manta rays glide smoothly through sunlit water like underwater birds with 20-foot wingspans.' },
+        ],
+      },
+      {
+        id: 'ocean-kelp',
+        tabLabel: '🌿 Giant Kelp',
+        title: 'Toby’s Giant Kelp Treehouse',
+        palette: ['#a7f3d0', '#34d399', '#065f46'],
+        targets: [
+          { id: 'turtle', icon: '🐢', label: 'Toby the Sea Turtle', cx: 37, cy: 52, hint: 'Find the calm smiling green sea turtle gliding through the sunbeams!', fact: 'Sea turtles can navigate thousands of miles across open ocean using Earth’s magnetic field!' },
+          { id: 'seal', icon: '🦭', label: 'Playful Harbor Seal', cx: 72, cy: 73, hint: 'Spot the whiskered smiling harbor seal twirling near the mossy stones!', fact: 'Harbor seals use sensitive whiskers to feel tiny water ripples from swimming fish.' },
+          { id: 'shoal', icon: '🐟', label: 'Shimmering Silver Fish', cx: 77, cy: 34, hint: 'Look up on the right near the kelp canopy for shimmering silver fish!', fact: 'Swimming together in a swirling school keeps little fish safe and helps them glide faster.' },
+        ],
+      },
+      {
+        id: 'ocean-blue',
+        tabLabel: '🐋 Open Blue',
+        title: 'Luna’s Open Blue Sound Highway',
+        palette: ['#38bdf8', '#0284c7', '#0c4a6e'],
+        targets: [
+          { id: 'whale', icon: '🐋', label: 'Luna the Humpback Whale', cx: 33, cy: 56, hint: 'Spot the gentle singing whale with scalloped white flippers and golden song ripples!', fact: 'Humpback whale songs travel hundreds of miles underwater across entire ocean basins!' },
+          { id: 'dolphin', icon: '🐬', label: 'Spinner Dolphins', cx: 80, cy: 67, hint: 'Look on the right side for two smiling dolphins gliding side-by-side!', fact: 'Dolphins give each other unique signature whistles — just like underwater names!' },
+        ],
+      },
+    ],
+    powers: [
+      { id: 'octopus-camo', icon: '🐙', name: 'Octopus Color-Shift Camouflage', fact: 'Specialized pigment cells let octopuses match coral patterns in less than a second!' },
+      { id: 'kelp-wave-shield', icon: '🌿', name: 'Giant Kelp Wave Shield', fact: 'Tall swaying kelp forests absorb ocean wave energy, creating calm nurseries for baby sea life.' },
+      { id: 'whale-song-sonar', icon: '🐋', name: 'Humpback Song Highway', fact: 'Sound travels 4 times faster in ocean water than in air, letting whale families sing across miles.' },
+      { id: 'turtle-compass', icon: '🐢', name: 'Sea Turtle Magnetic Compass', fact: 'Green sea turtles remember the exact magnetic signature of the beach where they hatched.' },
+    ],
+    challenge: {
+      question: 'Which ocean friend creates hundreds of pounds of clean white beach sand every year?',
+      options: [
+        { label: '🐠 Rainbow Parrotfish', reply: 'Yes! Parrotfish crunch algae off dead coral with beak-like teeth and turn it into soft white beach sand!' },
+        { label: '🐋 Humpback Whale', reply: 'Great guess! Whales sing underwater lullabies and feed tiny krill, while Parrotfish make beach sand!' },
+      ],
+    },
+    story: {
+      title: 'The Sunlit Reef to Open Blue',
+      chapters: [
+        { heading: 'Hello, Ollie the Octopus', text: '{CREW} peered softly through the submarine porthole. Eight coral-orange arms waved hello from a cozy purple coral arch.' },
+        { heading: 'Swaying Through Giant Kelp', text: 'Sunlight danced like golden ribbons through tall green kelp blades while Toby the Sea Turtle glided past with a calm smile.' },
+        { heading: 'Luna’s Ocean Lullaby', text: 'Out in the peaceful open blue, Luna the Humpback Whale sang a slow, resonant song that echoed gently all the way home.' },
+      ],
+    },
+    printable: {
+      shortTitle: 'Ocean Field Log',
+      title: 'Living Ocean Sanctuary — Marine Explorer & Tidepool Log',
+      instructions: 'Bring this to an aquarium, beach, or bathtub science lab! Check off each marine discovery with {CREW}.',
+      tiles: [
+        { icon: '🐙', label: '8-Armed Octopus' }, { icon: '🐢', label: 'Gliding Sea Turtle' }, { icon: '🐋', label: 'Singing Whale' },
+        { icon: '🐠', label: 'Rainbow Reef Fish' }, { icon: '🌿', label: 'Swaying Kelp Forest' }, { icon: '🦭', label: 'Whiskered Seal' },
+        { icon: '🪁', label: 'Manta Ray Wings' }, { icon: '🐚', label: 'Spiral Seashell' }, { icon: '⭐', label: 'Ocean Steward Stamp' },
+      ],
+      prompt: 'Draw your favorite sea creature in its habitat and write one way families can help keep oceans clean:',
+    },
+  },
+
   {
     id: 'great-lakes-naturalists',
     category: 'early-childhood',

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2d5a3d" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>Sovereign Family Hub</title>
+  <style>
+    :root { --bg: #faf8f4; --surface: #ffffff; --border: #d9d1c2; --text: #1f2924; --muted: #526058; --brand: #2d5a3d; --accent: #c96f16; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; background: var(--bg); color: var(--text); padding: 1rem; }
+    main { max-width: 980px; margin: 0 auto; }
+    header { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
+    h1 { margin: 0; font-family: Georgia, serif; color: var(--brand); font-size: 1.65rem; }
+    .sub { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.94rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.9rem; }
+    .card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.65rem; }
+    .card h2 { margin: 0; font-size: 1.08rem; font-family: Georgia, serif; }
+    .card p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.45rem 0.9rem; border-radius: 999px; background: var(--brand); color: #fff; text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+    .btn.alt { background: var(--accent); }
+    .status { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 id="hub-title">🏡 Sovereign Family Hub</h1>
+      <p class="sub">Zero-Egress Private Media, Offline Learning Worlds &amp; Family Sanctuary — 100% Local</p>
+    </header>
+    <section class="grid">
+      <article class="card">
+        <div><h2>🌿 12 Illustrated Theme Packs</h2><p>Hand-painted watercolor I Spy, Explorer Powers, Audio Theater &amp; Printable Field Kits.</p></div>
+        <a class="btn" href="/packs/">Open Theme Packs Studio →</a>
+      </article>
+      <article class="card">
+        <div><h2>🚀 Cosmic Explorers 2P Game</h2><p>60Hz/120Hz Mars &amp; Saturn Rover platformer with 8 real Space Powers &amp; 2P Co-Op.</p></div>
+        <a class="btn alt" href="/packs/cosmic-game/">Play Cosmic Quest →</a>
+      </article>
+      <article class="card">
+        <div><h2>🐾 Wild Explorers 2P Game</h2><p>8 real-world wildlife biomes, 8 Creature Power Discs &amp; Explorer Passport mastery.</p></div>
+        <a class="btn" href="/quest/">Play Wild Explorers →</a>
+      </article>
+      <article class="card">
+        <div><h2>🎧 Audiobookshelf</h2><p>Private family &amp; kid-safe audiobooks and podcasts.</p><div class="status" id="st-abs">Checking…</div></div>
+        <a class="btn" id="lnk-abs" href="http://127.0.0.1:13378" target="_blank" rel="noopener">Open Audiobookshelf →</a>
+      </article>
+      <article class="card">
+        <div><h2>🎬 Jellyfin Media</h2><p>Private family movies, documentaries &amp; offline downloads.</p><div class="status" id="st-jf">Checking…</div></div>
+        <a class="btn" id="lnk-jf" href="http://127.0.0.1:8096" target="_blank" rel="noopener">Open Jellyfin →</a>
+      </article>
+      <article class="card">
+        <div><h2>📚 Calibre-Web Library</h2><p>Modernized EPUB &amp; PDF digital bookshelf for any e-reader or tablet.</p><div class="status" id="st-cw">Checking…</div></div>
+        <a class="btn" id="lnk-cw" href="http://127.0.0.1:8083" target="_blank" rel="noopener">Open Library →</a>
+      </article>
+    </section>
+  </main>
+  <script>
+    fetch('/api/config').then((r) => r.json()).then((cfg) => {
+      if (cfg.familyName) document.getElementById('hub-title').textContent = `🏡 ${cfg.familyName} Hub`;
+      if (cfg.services) {
+        document.getElementById('lnk-abs').href = cfg.services.audiobookshelf;
+        document.getElementById('lnk-jf').href = cfg.services.jellyfin;
+        document.getElementById('lnk-cw').href = cfg.services.calibre_web;
+      }
+    }).catch(() => {});
+    fetch('/api/health').then((r) => r.json()).then((h) => {
+      const set = (id, ok) => { document.getElementById(id).textContent = ok ? '🟢 Online' : '⚪ Standby (Start Docker stack)'; };
+      set('st-abs', h.audiobookshelf);
+      set('st-jf', h.jellyfin);
+      set('st-cw', h.calibre_web);
+    }).catch(() => {});
+  </script>
+</body>
+</html>

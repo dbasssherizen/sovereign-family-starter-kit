@@ -4,8 +4,8 @@
 
   const STORAGE_KEY = 'sovereign_theme_packs_state_v1';
   const CATEGORIES = [
-    { id: 'all', label: '✨ All 11 Packs' },
-    { id: 'early-childhood', label: '🧒 Early Childhood & Elementary (5)' },
+    { id: 'all', label: '✨ All 12 Packs' },
+    { id: 'early-childhood', label: '🧒 Early Childhood & Elementary (6)' },
     { id: 'classroom-pedagogy', label: '🏫 Classroom & Progressive Pedagogy (4)' },
     { id: 'family-rhythm', label: '🏡 Family & Everyday Rhythm (2)' },
   ];
