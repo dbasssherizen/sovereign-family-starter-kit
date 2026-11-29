@@ -1,9 +1,13 @@
-const CACHE_NAME = 'sovereign-theme-packs-v2';
+const CACHE_NAME = 'sovereign-theme-packs-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
+  './arcade/',
+  './arcade/index.html',
+  './forge/',
+  './forge/index.html',
   './engine/theme-pack-engine.css',
   './engine/theme-pack-engine.js',
   './packs/packs-early-childhood.js',

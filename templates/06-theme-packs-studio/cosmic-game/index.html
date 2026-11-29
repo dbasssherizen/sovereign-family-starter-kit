@@ -14,10 +14,10 @@
       --astryx-card: #FFFFFF;
       --astryx-ink: #1C1917;
       --astryx-muted: #57534E;
-      --astryx-baldwin: #1D6F7A;
-      --astryx-baldwin-bright: #0EA5E9;
-      --astryx-ailey: #2D5A3D;
-      --astryx-ailey-bright: #22C55E;
+      --astryx-hero1: #1D6F7A;
+      --astryx-hero1-bright: #0EA5E9;
+      --astryx-hero2: #2D5A3D;
+      --astryx-hero2-bright: #22C55E;
       --astryx-amber: #D97706;
       --astryx-border: #E5E0D6;
     }
@@ -173,7 +173,7 @@
       background: linear-gradient(135deg, #0EA5E9, #22C55E);
     }
     .card h1, .card h2 {
-      font-family: Georgia, serif; margin: 0 0 6px; color: var(--astryx-ailey);
+      font-family: Georgia, serif; margin: 0 0 6px; color: var(--astryx-hero2);
       line-height: 1.2;
     }
     .card p { margin: 0 0 12px; color: var(--astryx-muted); font-size: 15px; line-height: 1.5; }
@@ -187,7 +187,7 @@
       transition: transform 0.14s ease, border-color 0.14s ease;
     }
     .mission-card:hover, .mission-card:active {
-      transform: translateY(-2px); border-color: var(--astryx-baldwin);
+      transform: translateY(-2px); border-color: var(--astryx-hero1);
     }
     .mission-card .m-title { font-weight: 800; font-size: 15px; color: var(--astryx-ink); }
     .mission-card .m-sub { font-size: 12.5px; color: var(--astryx-muted); margin-top: 3px; }
@@ -206,7 +206,7 @@
       border: 4px solid #FFFFFF; box-shadow: 0 8px 22px rgba(0,0,0,0.22);
     }
     .fact-box {
-      background: #EBF3EE; border-left: 4px solid var(--astryx-ailey);
+      background: #EBF3EE; border-left: 4px solid var(--astryx-hero2);
       padding: 12px 14px; border-radius: 10px; margin: 10px 0;
       font-size: 14.5px; color: var(--astryx-ink);
     }
@@ -351,7 +351,7 @@
         zap: () => { [880, 1180, 620, 1320].forEach((f, i) => playTone(f, 0.08, 'sawtooth', 0.11, i * 0.03)); },
       };
 
-      // --- Spoken Audio Narration (Great for Ailey PreK-K!) ---
+      // --- Spoken Audio Narration (Great for PreK-K Explorers!) ---
       function speak(text) {
         if (muted || hiddenByHub || !window.speechSynthesis) return;
         try {
@@ -429,7 +429,7 @@
         updateBeltUI();
       }
       function heroName(key) {
-        return key === 'baldwin' ? BRAND.hero1Name : BRAND.hero2Name;
+        return key === 'hero1' ? BRAND.hero1Name : BRAND.hero2Name;
       }
 
       // --- Persistent Progress (v2: 3-Star Mastery, Season 3 Backlog Unlock, Optional Tailnet Sync) ---
@@ -648,7 +648,7 @@
       let curMission = null;
       let bridges = [];
       let particles = [];
-      let activeBrother = 'baldwin'; // 'baldwin' | 'ailey'
+      let activeBrother = 'hero1'; // 'hero1' | 'hero2'
       let activePower = null;
       let coopMode = false;
       let paused = true;
@@ -696,7 +696,7 @@
           btn.classList.toggle('active', activePower === p);
         });
         const pill = document.getElementById('brotherPill');
-        if (activeBrother === 'baldwin') {
+        if (activeBrother === 'hero1') {
           pill.textContent = `🔵 ${BRAND.hero1Name}` + (activePower ? ' ' + POWERS[activePower].emoji : '');
         } else {
           pill.textContent = `🟢 ${BRAND.hero2Name}` + (activePower ? ' ' + POWERS[activePower].emoji : '');
@@ -722,14 +722,14 @@
       }
 
       function swapBrother() {
-        activeBrother = activeBrother === 'baldwin' ? 'ailey' : 'baldwin';
+        activeBrother = activeBrother === 'hero1' ? 'hero2' : 'hero1';
         const tx = player.x, ty = player.y;
         player.x = buddy.x; player.y = Math.min(buddy.y, ty);
         buddy.x = tx; buddy.y = ty;
         sfx.swap();
-        spawnParticles(player.x + 17, player.y + 24, activeBrother === 'baldwin' ? '#38BDF8' : '#22C55E', 16);
-        showBanner(activeBrother === 'baldwin' ? `🔵 ${BRAND.hero1Name} Takes the Lead!` : `🟢 ${BRAND.hero2Name} Takes the Lead!`,
-          activeBrother === 'baldwin' ? '#0EA5E9' : '#16A34A');
+        spawnParticles(player.x + 17, player.y + 24, activeBrother === 'hero1' ? '#38BDF8' : '#22C55E', 16);
+        showBanner(activeBrother === 'hero1' ? `🔵 ${BRAND.hero1Name} Takes the Lead!` : `🟢 ${BRAND.hero2Name} Takes the Lead!`,
+          activeBrother === 'hero1' ? '#0EA5E9' : '#16A34A');
         updateBeltUI();
       }
 
@@ -1238,13 +1238,13 @@
         BIOME_KEYS.slice(1).forEach(k => ensureBiomeLoaded(k));
       };
 
-      const charSprites = { baldwin: new Image(), ailey: new Image() };
-      charSprites.baldwin.src = './sprite_explorer_1.png?v=25';
-      charSprites.ailey.src = './sprite_explorer_2.png?v=25';
+      const charSprites = { hero1: new Image(), hero2: new Image() };
+      charSprites.hero1.src = './sprite_explorer_1.png?v=25';
+      charSprites.hero2.src = './sprite_explorer_2.png?v=25';
 
       // --- Draw Studio-Grade Full-Body Explorer Brother Sprite (Transparent PNG + Dynamic Motion & Creature Suits) ---
       function drawBrother(x, y, h, who, facing, powerId, vx = 0, vy = 0) {
-        const isB = who === 'baldwin';
+        const isB = who === 'hero1';
         const w = 36;
         const t = performance.now() * 0.012;
         const speed = Math.abs(vx);
@@ -1534,7 +1534,7 @@
         ctx.fillText('RESCUE!', g.x, g.y - 33);
 
         // 9. Draw Buddy & Active Brother (sub-frame 120Hz interpolated!)
-        const buddyName = activeBrother === 'baldwin' ? 'ailey' : 'baldwin';
+        const buddyName = activeBrother === 'hero1' ? 'hero2' : 'hero1';
         drawBrother(bx, by, 46, buddyName, buddy.facing, null, coopMode ? buddy.vx : player.vx * 0.85, coopMode ? buddy.vy : 0);
         drawBrother(px, py, player.h, activeBrother, player.facing, activePower, player.vx, player.vy);
 
