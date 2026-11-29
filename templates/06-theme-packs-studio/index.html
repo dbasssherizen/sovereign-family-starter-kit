@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sovereign Theme Packs Studio — 11 Offline Learning &amp; Family Worlds</title>
+  <link rel="stylesheet" href="./engine/theme-pack-engine.css" />
+</head>
+<body data-play-mode="explorer" data-calm-night="false">
+  <div id="studio-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <main class="app-shell">
+    <header class="studio-header no-print">
+      <div>
+        <h1 class="studio-title">🌿 Sovereign Theme Packs Studio</h1>
+        <p class="studio-subtitle">11 Zero-Egress, Offline-First Learning Worlds • I Spy • Explorer Powers • Audio Theater • Printable Field Kits</p>
+      </div>
+      <div class="pill-row" style="margin:0;">
+        <button type="button" data-play-mode-btn="explorer" aria-pressed="true">🧭 Explorer (4–8)</button>
+        <button type="button" data-play-mode-btn="toddler" aria-pressed="false">🐣 Toddler (1–3)</button>
+        <button type="button" data-play-mode-btn="coop" aria-pressed="false">🤝 Co-Op Together</button>
+      </div>
+    </header>
+
+    <section class="explorer-bar no-print" aria-label="Customize Explorer Names">
+      <label for="input-p1">Explorer 1: <input id="input-p1" type="text" maxlength="24" value="Explorer 1" /></label>
+      <label for="input-p2">Explorer 2: <input id="input-p2" type="text" maxlength="24" value="Explorer 2" /></label>
+      <span style="font-size:0.84rem;color:var(--astryx-text-muted);">100% local in your browser — zero accounts, zero tracking, zero ads.</span>
+    </section>
+
+    <section id="launcher-view" aria-label="Theme Pack Catalog">
+      <div id="category-tabs" class="pill-row" role="group" aria-label="Filter Theme Packs by Category"></div>
+      <div id="pack-grid" class="pack-grid"></div>
+    </section>
+
+    <section id="workspace-view" class="hidden" aria-label="Active Theme Pack Workspace">
+      <div class="workspace-head no-print">
+        <div>
+          <h2 id="ws-title" class="workspace-title">Theme Pack</h2>
+          <p id="ws-subtitle" class="studio-subtitle"></p>
+        </div>
+        <button type="button" id="btn-back-launcher">⬅ All 11 Theme Packs</button>
+      </div>
+
+      <div id="ws-mode-tabs" class="pill-row no-print" role="group" aria-label="Theme Pack Activities"></div>
+      <div id="ws-panel" class="workspace-panel"></div>
+    </section>
+  </main>
+
+  <script>window.SOVEREIGN_THEME_PACKS = [];</script>
+  <script src="./packs/packs-early-childhood.js"></script>
+  <script src="./packs/packs-classroom-pedagogy.js"></script>
+  <script src="./packs/packs-family-rhythm.js"></script>
+  <script src="./engine/theme-pack-engine.js"></script>
+</body>
+</html>

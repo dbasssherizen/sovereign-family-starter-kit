@@ -1,0 +1,805 @@
+/* Sovereign Family Theme Packs Studio — Zero-Egress Offline Engine */
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'sovereign_theme_packs_state_v1';
+  const CATEGORIES = [
+    { id: 'all', label: '✨ All 11 Packs' },
+    { id: 'early-childhood', label: '🧒 Early Childhood & Elementary (5)' },
+    { id: 'classroom-pedagogy', label: '🏫 Classroom & Progressive Pedagogy (4)' },
+    { id: 'family-rhythm', label: '🏡 Family & Everyday Rhythm (2)' },
+  ];
+
+  const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+  let audioCtx = null;
+
+  const state = {
+    category: 'all',
+    playMode: 'explorer', // explorer | toddler | coop
+    p1: 'Explorer 1',
+    p2: 'Explorer 2',
+    activePackId: null,
+    activeTab: 'ispy', // ispy | powers | story | print
+    sceneIndex: 0,
+    selectedTargetId: null,
+    showHint: false,
+    foundByPackScene: {},
+    stampsByPack: {},
+    chapterIndex: 0,
+    breathActive: false,
+    breathTimer: null,
+  };
+
+  function getPacks() {
+    return Array.isArray(window.SOVEREIGN_THEME_PACKS) ? window.SOVEREIGN_THEME_PACKS : [];
+  }
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
+      if (saved.p1) state.p1 = String(saved.p1).slice(0, 24);
+      if (saved.p2) state.p2 = String(saved.p2).slice(0, 24);
+      if (saved.foundByPackScene) state.foundByPackScene = saved.foundByPackScene;
+      if (saved.stampsByPack) state.stampsByPack = saved.stampsByPack;
+    } catch {}
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('p1')) state.p1 = params.get('p1').slice(0, 24);
+    if (params.get('p2')) state.p2 = params.get('p2').slice(0, 24);
+    if (params.get('mode') && ['explorer', 'toddler', 'coop'].includes(params.get('mode'))) {
+      state.playMode = params.get('mode');
+    }
+    if (params.get('pack')) {
+      state.activePackId = params.get('pack');
+    }
+    if (params.get('tab') && ['ispy', 'powers', 'story', 'print'].includes(params.get('tab'))) {
+      state.activeTab = params.get('tab');
+    }
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        p1: state.p1,
+        p2: state.p2,
+        foundByPackScene: state.foundByPackScene,
+        stampsByPack: state.stampsByPack,
+      }));
+    } catch {}
+  }
+
+  function personal(text) {
+    const crew = state.playMode === 'coop' ? `${state.p1} & ${state.p2}` : state.p1;
+    return String(text || '')
+      .replace(/\{P1\}/g, state.p1)
+      .replace(/\{P2\}/g, state.p2)
+      .replace(/\{CREW\}/g, crew);
+  }
+
+  function announce(msg) {
+    const el = document.getElementById('studio-announcer');
+    if (el) el.textContent = msg;
+  }
+
+  function playTone(freqOrIdx, duration = 0.28, type = 'sine') {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      const freq = typeof freqOrIdx === 'number' && freqOrIdx < 30
+        ? PENTATONIC[Math.abs(freqOrIdx) % PENTATONIC.length]
+        : (freqOrIdx || 392);
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.11, audioCtx.currentTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration + 0.02);
+    } catch {}
+  }
+
+  function stopSpeech() {
+    try {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    } catch {}
+  }
+
+  function speak(text) {
+    const clean = personal(text).trim();
+    if (!clean) return;
+    stopSpeech();
+    try {
+      if ('speechSynthesis' in window) {
+        const u = new SpeechSynthesisUtterance(clean);
+        u.rate = state.playMode === 'toddler' ? 0.88 : 0.96;
+        u.pitch = 1.02;
+        window.speechSynthesis.speak(u);
+      }
+    } catch {}
+  }
+
+  function getFoundList(packId, sceneId) {
+    const key = `${packId}::${sceneId}`;
+    if (!Array.isArray(state.foundByPackScene[key])) state.foundByPackScene[key] = [];
+    return state.foundByPackScene[key];
+  }
+
+  function getStampList(packId) {
+    if (!Array.isArray(state.stampsByPack[packId])) state.stampsByPack[packId] = [];
+    return state.stampsByPack[packId];
+  }
+
+  function renderSceneSvg(scene, pack) {
+    const [topC, midC, botC] = scene.palette || pack.palette || ['#d7eef9', '#b8dfc9', '#e8d8b5'];
+    const deco = (scene.scenery || []).map((d) =>
+      `<text x="${d.x}%" y="${d.y}%" font-size="${d.size || 46}" text-anchor="middle" dominant-baseline="central" opacity="${d.opacity ?? 0.35}">${d.icon}</text>`
+    ).join('');
+    const items = scene.targets.map((t) => `
+      <g>
+        <circle cx="${t.cx}%" cy="${t.cy}%" r="34" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.42)" stroke-width="2" />
+        <text x="${t.cx}%" y="${t.cy}%" font-size="38" text-anchor="middle" dominant-baseline="central">${t.icon}</text>
+      </g>
+    `).join('');
+
+    return `
+      <svg viewBox="0 0 800 500" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky-${scene.id}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${topC}" />
+            <stop offset="58%" stop-color="${midC}" />
+            <stop offset="100%" stop-color="${botC}" />
+          </linearGradient>
+        </defs>
+        <rect width="800" height="500" fill="url(#sky-${scene.id})" />
+        <path d="M0,335 Q200,295 400,330 T800,320 L800,500 L0,500 Z" fill="${botC}" opacity="0.65" />
+        <path d="M0,395 Q250,365 520,400 T800,385 L800,500 L0,500 Z" fill="${midC}" opacity="0.45" />
+        ${deco}
+        ${items}
+      </svg>
+    `;
+  }
+
+  function renderLauncher() {
+    document.body.dataset.calmNight = 'false';
+    const launcher = document.getElementById('launcher-view');
+    const workspace = document.getElementById('workspace-view');
+    launcher.classList.remove('hidden');
+    workspace.classList.add('hidden');
+
+    const catRow = document.getElementById('category-tabs');
+    catRow.textContent = '';
+    CATEGORIES.forEach((cat) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.category = cat.id;
+      btn.setAttribute('aria-pressed', String(state.category === cat.id));
+      btn.textContent = cat.label;
+      btn.addEventListener('click', () => {
+        state.category = cat.id;
+        playTone(3);
+        renderLauncher();
+      });
+      catRow.appendChild(btn);
+    });
+
+    const grid = document.getElementById('pack-grid');
+    grid.textContent = '';
+    const packs = getPacks().filter((p) => state.category === 'all' || p.category === state.category);
+    packs.forEach((pack) => {
+      const stamps = getStampList(pack.id).length;
+      const card = document.createElement('article');
+      card.className = 'pack-card';
+      card.dataset.packId = pack.id;
+
+      const top = document.createElement('div');
+      top.className = 'pack-card-top';
+      const emo = document.createElement('span');
+      emo.className = 'pack-emoji';
+      emo.textContent = pack.emoji;
+      const badge = document.createElement('span');
+      badge.className = 'pack-badge';
+      badge.textContent = stamps > 0 ? `⭐ ${stamps}/${pack.powers.length} Stamps` : pack.ageRange;
+      top.append(emo, badge);
+
+      const h3 = document.createElement('h3');
+      h3.textContent = pack.title;
+      const desc = document.createElement('p');
+      desc.textContent = pack.summary;
+
+      const meta = document.createElement('div');
+      meta.className = 'pack-meta';
+      [
+        `🔍 ${pack.scenes.length} I Spy Scenes`,
+        `⚡ ${pack.powers.length} Powers`,
+        `🖨️ ${pack.printable.shortTitle}`,
+      ].forEach((m) => {
+        const s = document.createElement('span');
+        s.textContent = m;
+        meta.appendChild(s);
+      });
+
+      const actions = document.createElement('div');
+      actions.className = 'pack-card-actions';
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'btn-primary';
+      openBtn.dataset.launchPack = pack.id;
+      openBtn.textContent = '▶ Explore Pack';
+      openBtn.addEventListener('click', () => openPack(pack.id, 'ispy'));
+
+      const printBtn = document.createElement('button');
+      printBtn.type = 'button';
+      printBtn.className = 'btn-soft';
+      printBtn.textContent = '🖨️ Printable';
+      printBtn.addEventListener('click', () => openPack(pack.id, 'print'));
+
+      actions.append(openBtn, printBtn);
+      card.append(top, h3, desc, meta, actions);
+      grid.appendChild(card);
+    });
+  }
+
+  function openPack(packId, tab = 'ispy') {
+    const pack = getPacks().find((p) => p.id === packId);
+    if (!pack) {
+      renderLauncher();
+      return;
+    }
+    stopSpeech();
+    if (state.breathTimer) {
+      window.clearInterval(state.breathTimer);
+      state.breathTimer = null;
+      state.breathActive = false;
+    }
+    state.activePackId = pack.id;
+    state.activeTab = tab;
+    state.sceneIndex = 0;
+    state.selectedTargetId = null;
+    state.showHint = false;
+    state.chapterIndex = 0;
+    playTone(5);
+    renderWorkspace();
+  }
+
+  function getActiveTarget(pack, scene) {
+    const found = getFoundList(pack.id, scene.id);
+    if (state.selectedTargetId) {
+      const picked = scene.targets.find((t) => t.id === state.selectedTargetId && !found.includes(t.id));
+      if (picked) return picked;
+    }
+    const next = scene.targets.find((t) => !found.includes(t.id)) || null;
+    state.selectedTargetId = next ? next.id : null;
+    return next;
+  }
+
+  function renderISpyTab(container, pack) {
+    const scene = pack.scenes[state.sceneIndex] || pack.scenes[0];
+    const found = getFoundList(pack.id, scene.id);
+    const activeTarget = getActiveTarget(pack, scene);
+
+    const sceneTabs = document.createElement('div');
+    sceneTabs.className = 'pill-row';
+    pack.scenes.forEach((sc, idx) => {
+      const scFound = getFoundList(pack.id, sc.id);
+      const done = sc.targets.every((t) => scFound.includes(t.id));
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(idx === state.sceneIndex));
+      b.textContent = done ? `${sc.tabLabel} ✓` : sc.tabLabel;
+      b.addEventListener('click', () => {
+        stopSpeech();
+        state.sceneIndex = idx;
+        state.selectedTargetId = null;
+        state.showHint = false;
+        playTone(4);
+        renderWorkspace();
+      });
+      sceneTabs.appendChild(b);
+    });
+
+    const promptBar = document.createElement('div');
+    promptBar.className = 'ispy-prompt-bar';
+    promptBar.id = 'pack-ispy-prompt-bar';
+
+    const textCol = document.createElement('div');
+    textCol.style.flex = '1 1 240px';
+    const lbl = document.createElement('div');
+    lbl.id = 'pack-ispy-label';
+    lbl.style.fontWeight = '800';
+    lbl.style.color = 'var(--astryx-brand)';
+    const hint = document.createElement('div');
+    hint.id = 'pack-ispy-hint';
+    hint.style.fontSize = '0.88rem';
+    hint.style.color = 'var(--astryx-text-muted)';
+
+    if (activeTarget) {
+      lbl.textContent = `I Spy (${found.length}/${scene.targets.length}): Can ${personal('{CREW}')} spot ${activeTarget.icon} ${activeTarget.label}?`;
+      hint.textContent = personal(activeTarget.hint);
+    } else {
+      state.showHint = false;
+      lbl.textContent = `🌟 Hooray, ${personal('{CREW}')}! You spotted all ${scene.targets.length} in ${scene.title}!`;
+      hint.textContent = 'Tap Play Again to replay or Next Scene to keep exploring!';
+    }
+    textCol.append(lbl, hint);
+
+    const btnCol = document.createElement('div');
+    btnCol.style.display = 'flex';
+    btnCol.style.flexWrap = 'wrap';
+    btnCol.style.gap = '0.35rem';
+
+    const clueBtn = document.createElement('button');
+    clueBtn.type = 'button';
+    clueBtn.id = 'btn-pack-clue';
+    clueBtn.className = 'btn-soft';
+    clueBtn.textContent = '🔊 Hear Clue';
+    clueBtn.addEventListener('click', () => {
+      playTone(4);
+      promptBar.classList.add('pulse');
+      window.setTimeout(() => promptBar.classList.remove('pulse'), 400);
+      if (activeTarget) {
+        speak(activeTarget.hint);
+        announce(personal(activeTarget.hint));
+      } else {
+        speak(`Hooray ${personal('{CREW}')}! You spotted every single item in ${scene.title}!`);
+      }
+    });
+
+    const glowBtn = document.createElement('button');
+    glowBtn.type = 'button';
+    glowBtn.id = 'btn-pack-glow';
+    glowBtn.setAttribute('aria-pressed', String(Boolean(activeTarget && state.showHint)));
+    glowBtn.textContent = activeTarget && state.showHint ? '💡 Hide Glow' : '💡 Gentle Glow';
+    glowBtn.addEventListener('click', () => {
+      if (activeTarget) {
+        state.showHint = !state.showHint;
+        playTone(3);
+        renderWorkspace();
+      } else {
+        playTone(6);
+        announce('All items in this scene are already spotted!');
+      }
+    });
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.id = 'btn-pack-reset';
+    resetBtn.textContent = '🔄 Play Again';
+    resetBtn.addEventListener('click', () => {
+      stopSpeech();
+      state.foundByPackScene[`${pack.id}::${scene.id}`] = [];
+      state.selectedTargetId = null;
+      state.showHint = false;
+      saveState();
+      playTone(2);
+      renderWorkspace();
+    });
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.id = 'btn-pack-next';
+    nextBtn.textContent = '➡ Next Scene';
+    nextBtn.addEventListener('click', () => {
+      stopSpeech();
+      state.sceneIndex = (state.sceneIndex + 1) % pack.scenes.length;
+      state.selectedTargetId = null;
+      state.showHint = false;
+      playTone(5);
+      renderWorkspace();
+    });
+
+    btnCol.append(clueBtn, glowBtn, resetBtn, nextBtn);
+    promptBar.append(textCol, btnCol);
+
+    const stage = document.createElement('div');
+    stage.className = 'ispy-stage';
+    stage.id = 'pack-ispy-stage';
+    stage.setAttribute('role', 'button');
+    stage.setAttribute('tabindex', '0');
+    stage.setAttribute('aria-label', `${scene.title} interactive Seek and Count scene`);
+    stage.innerHTML = renderSceneSvg(scene, pack);
+
+    const overlay = document.createElement('div');
+    overlay.className = 'ispy-overlay';
+    scene.targets.forEach((t) => {
+      if (found.includes(t.id)) {
+        const pin = document.createElement('div');
+        pin.className = 'ispy-found-pin';
+        pin.dataset.targetId = t.id;
+        pin.style.left = `${t.cx}%`;
+        pin.style.top = `${t.cy}%`;
+        pin.textContent = `⭐ ${t.label}`;
+        overlay.appendChild(pin);
+      }
+    });
+    if (activeTarget && state.showHint) {
+      const ring = document.createElement('div');
+      ring.className = 'ispy-hint-ring';
+      ring.style.left = `${activeTarget.cx}%`;
+      ring.style.top = `${activeTarget.cy}%`;
+      ring.style.width = '18%';
+      ring.style.height = '26%';
+      overlay.appendChild(ring);
+    }
+    stage.appendChild(overlay);
+
+    const handleTap = (clientX, clientY) => {
+      const rect = stage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const xPct = ((clientX - rect.left) / rect.width) * 100;
+      const yPct = ((clientY - rect.top) / rect.height) * 100;
+      const hitRadius = 11.5;
+      const near = (t) => Math.hypot(xPct - t.cx, yPct - t.cy) <= hitRadius;
+
+      const cur = getActiveTarget(pack, scene);
+      let hit = cur && near(cur) ? cur : scene.targets.find((t) => !found.includes(t.id) && near(t));
+      if (hit) {
+        found.push(hit.id);
+        state.showHint = false;
+        if (state.selectedTargetId === hit.id) state.selectedTargetId = null;
+        saveState();
+        playTone(found.length + 3);
+        const done = scene.targets.every((t) => found.includes(t.id));
+        speak(done ? `Hooray ${personal('{CREW}')}! You spotted everyone in ${scene.title}!` : `Awesome! You spotted ${hit.label}! ${hit.fact || ''}`);
+        renderWorkspace();
+        return;
+      }
+
+      const already = scene.targets.find((t) => found.includes(t.id) && near(t));
+      if (already) {
+        playTone(6);
+        speak(`You already spotted ${already.label}! ${already.fact || ''}`);
+        return;
+      }
+
+      if (cur) {
+        state.showHint = true;
+        playTone(1);
+        speak(`Good try! Look near the gentle glow to spot ${cur.label}!`);
+        renderWorkspace();
+      }
+    };
+
+    stage.addEventListener('click', (ev) => handleTap(ev.clientX, ev.clientY));
+    stage.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        glowBtn.click();
+      }
+    });
+
+    const chips = document.createElement('div');
+    chips.className = 'pill-row';
+    chips.style.marginTop = '0.75rem';
+    chips.id = 'pack-ispy-chips';
+    scene.targets.forEach((t) => {
+      const isFound = found.includes(t.id);
+      const isCurrent = Boolean(activeTarget && activeTarget.id === t.id);
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `ispy-chip${isFound ? ' found' : ''}${isCurrent ? ' active' : ''}`;
+      chip.dataset.targetId = t.id;
+      chip.setAttribute('aria-pressed', String(isCurrent));
+      chip.textContent = isFound ? `✓ ${t.icon} ${t.label}` : `${t.icon} ${t.label}`;
+      chip.addEventListener('click', () => {
+        if (isFound) {
+          playTone(6);
+          speak(`Already spotted ${t.label}! ${t.fact || ''}`);
+        } else {
+          state.selectedTargetId = t.id;
+          playTone(4);
+          speak(t.hint);
+          renderWorkspace();
+        }
+      });
+      chips.appendChild(chip);
+    });
+
+    container.append(sceneTabs, promptBar, stage, chips);
+  }
+
+  function renderPowersTab(container, pack) {
+    const stamps = getStampList(pack.id);
+    const intro = document.createElement('p');
+    intro.style.marginTop = '0';
+    intro.innerHTML = `<strong>⚡ Explorer Passport (${stamps.length} / ${pack.powers.length} Stamps):</strong> Tap each Power or Tool below to activate it, hear its science fact, and earn your stamp!`;
+
+    const grid = document.createElement('div');
+    grid.className = 'powers-grid';
+    pack.powers.forEach((pw, idx) => {
+      const earned = stamps.includes(pw.id);
+      const card = document.createElement('div');
+      card.className = `power-card${earned ? ' earned' : ''}`;
+      const h4 = document.createElement('h4');
+      h4.style.margin = '0';
+      h4.textContent = `${pw.icon} ${pw.name}`;
+      const p = document.createElement('p');
+      p.style.margin = '0';
+      p.style.fontSize = '0.88rem';
+      p.textContent = personal(pw.fact);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = earned ? 'btn-soft' : 'btn-primary';
+      btn.dataset.powerId = pw.id;
+      btn.textContent = earned ? '⭐ Power Activated (Replay)' : '⚡ Activate Power';
+      btn.addEventListener('click', () => {
+        if (!stamps.includes(pw.id)) {
+          stamps.push(pw.id);
+          saveState();
+        }
+        playTone(pw.tone || idx + 2, 0.35, pack.id === 'world-rhythms' ? 'triangle' : 'sine');
+        speak(`${pw.name} activated! ${pw.fact}`);
+        renderWorkspace();
+      });
+      card.append(h4, p, btn);
+      grid.appendChild(card);
+    });
+
+    const quizBox = document.createElement('div');
+    quizBox.className = 'quiz-box explorer-only';
+    const qh = document.createElement('h4');
+    qh.style.margin = '0 0 0.4rem';
+    qh.textContent = `🏆 Friendly Science Matchup: ${pack.challenge.question}`;
+    const qBtns = document.createElement('div');
+    qBtns.className = 'pill-row';
+    const verdict = document.createElement('p');
+    verdict.id = 'pack-challenge-verdict';
+    verdict.style.margin = '0.35rem 0 0';
+    verdict.style.fontWeight = '700';
+    pack.challenge.options.forEach((opt) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = opt.label;
+      b.addEventListener('click', () => {
+        playTone(6);
+        verdict.textContent = `✨ ${personal(opt.reply)}`;
+        speak(opt.reply);
+      });
+      qBtns.appendChild(b);
+    });
+    quizBox.append(qh, qBtns, verdict);
+    container.append(intro, grid, quizBox);
+  }
+
+  function renderStoryTab(container, pack) {
+    const ch = pack.story.chapters[state.chapterIndex] || pack.story.chapters[0];
+    const card = document.createElement('div');
+    card.className = 'story-card';
+
+    const title = document.createElement('h3');
+    title.style.margin = '0';
+    title.textContent = `${pack.emoji} ${pack.story.title} — Chapter ${state.chapterIndex + 1} of ${pack.story.chapters.length}: ${ch.heading}`;
+    const body = document.createElement('p');
+    body.className = 'story-text';
+    body.textContent = personal(ch.text);
+
+    const controls = document.createElement('div');
+    controls.className = 'pill-row';
+    const readBtn = document.createElement('button');
+    readBtn.type = 'button';
+    readBtn.className = 'btn-primary';
+    readBtn.textContent = '🔊 Read Aloud';
+    readBtn.addEventListener('click', () => {
+      playTone(4);
+      speak(`${ch.heading}. ${ch.text}`);
+    });
+    const stopBtn = document.createElement('button');
+    stopBtn.type = 'button';
+    stopBtn.textContent = '⏹ Pause Voice';
+    stopBtn.addEventListener('click', () => stopSpeech());
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.textContent = '⬅ Previous';
+    prevBtn.addEventListener('click', () => {
+      stopSpeech();
+      state.chapterIndex = (state.chapterIndex - 1 + pack.story.chapters.length) % pack.story.chapters.length;
+      renderWorkspace();
+    });
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.textContent = '➡ Next Chapter';
+    nextBtn.addEventListener('click', () => {
+      stopSpeech();
+      state.chapterIndex = (state.chapterIndex + 1) % pack.story.chapters.length;
+      renderWorkspace();
+    });
+    controls.append(readBtn, stopBtn, prevBtn, nextBtn);
+    card.append(title, body, controls);
+
+    // Special interactive calm breathing orb for Calm Bedtime & Seasons
+    if (pack.id === 'calm-bedtime-seasons') {
+      const calmBox = document.createElement('div');
+      calmBox.className = 'story-card';
+      calmBox.style.textAlign = 'center';
+      const orb = document.createElement('div');
+      orb.className = 'breath-orb';
+      const cue = document.createElement('p');
+      cue.style.fontWeight = '800';
+      cue.textContent = 'Tap to begin gentle 4-second ocean/season breathing';
+      const bBtn = document.createElement('button');
+      bBtn.type = 'button';
+      bBtn.className = 'btn-soft';
+      bBtn.textContent = state.breathActive ? '🌙 Pause Breathing' : '🌙 Start Calm Breathing';
+      bBtn.addEventListener('click', () => {
+        if (state.breathTimer) {
+          window.clearInterval(state.breathTimer);
+          state.breathTimer = null;
+          state.breathActive = false;
+          cue.textContent = 'Breathing paused — sweet dreams!';
+          bBtn.textContent = '🌙 Start Calm Breathing';
+          return;
+        }
+        state.breathActive = true;
+        bBtn.textContent = '🌙 Pause Breathing';
+        let inhale = true;
+        const step = () => {
+          orb.style.transform = inhale ? 'scale(1.38)' : 'scale(0.86)';
+          cue.textContent = inhale ? 'Breathe in slowly... (1, 2, 3, 4)' : 'Breathe out softly... (1, 2, 3, 4)';
+          playTone(inhale ? 3 : 1, 0.5);
+          inhale = !inhale;
+        };
+        step();
+        state.breathTimer = window.setInterval(step, 4000);
+      });
+      calmBox.append(orb, cue, bBtn);
+      container.append(card, calmBox);
+      return;
+    }
+
+    // Special playable sound pads for World Rhythms
+    if (pack.id === 'world-rhythms') {
+      const padBox = document.createElement('div');
+      padBox.className = 'story-card';
+      padBox.innerHTML = '<h4 style="margin:0 0 0.5rem;">🥁 Playable World Instrument Pads</h4>';
+      const pads = document.createElement('div');
+      pads.className = 'pill-row';
+      [
+        { label: '🥁 Djembe Bass', freq: 146.83, type: 'triangle' },
+        { label: '🪘 Taiko Pulse', freq: 196.0, type: 'sine' },
+        { label: '🎋 Andean Panpipe', freq: 440.0, type: 'sine' },
+        { label: '🎻 Celtic Harp', freq: 523.25, type: 'triangle' },
+        { label: '🎺 Chicago Brass', freq: 329.63, type: 'sawtooth' },
+        { label: '🏝️ Steelpan Bell', freq: 659.25, type: 'sine' },
+      ].forEach((inst) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-soft';
+        b.textContent = inst.label;
+        b.addEventListener('click', () => playTone(inst.freq, 0.42, inst.type));
+        pads.appendChild(b);
+      });
+      padBox.appendChild(pads);
+      container.append(card, padBox);
+      return;
+    }
+
+    container.appendChild(card);
+  }
+
+  function renderPrintTab(container, pack) {
+    const topBar = document.createElement('div');
+    topBar.className = 'pill-row no-print';
+    const printBtn = document.createElement('button');
+    printBtn.type = 'button';
+    printBtn.className = 'btn-primary';
+    printBtn.textContent = '🖨️ Print / Save PDF';
+    printBtn.addEventListener('click', () => window.print());
+    topBar.appendChild(printBtn);
+
+    const sheet = document.createElement('div');
+    sheet.className = 'print-sheet';
+    sheet.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #2d5a3d;padding-bottom:0.5rem;margin-bottom:0.75rem;">
+        <div>
+          <h2 style="margin:0;font-family:Georgia,serif;color:#2d5a3d;">${pack.emoji} ${pack.printable.title}</h2>
+          <div style="font-size:0.88rem;color:#526058;">Explorer Crew: <strong>${personal('{CREW}')}</strong> • Date: ___________________</div>
+        </div>
+        <div style="font-size:0.8rem;font-weight:700;color:#2d5a3d;">Zero-Egress Field Kit</div>
+      </div>
+      <p style="margin:0 0 0.65rem;font-size:0.95rem;">${personal(pack.printable.instructions)}</p>
+      <div class="bingo-grid">
+        ${pack.printable.tiles.map((tile) => `<div class="bingo-cell"><span style="font-size:1.55rem;">${tile.icon}</span><span>${tile.label}</span></div>`).join('')}
+      </div>
+      <div style="margin-top:1rem;padding:0.75rem;border:1.5px solid #d9d1c2;border-radius:10px;">
+        <strong>✏️ Field Observation &amp; Wonder Sketch Box:</strong>
+        <p style="margin:0.35rem 0 2.5rem;font-size:0.88rem;color:#526058;">${personal(pack.printable.prompt)}</p>
+      </div>
+    `;
+    container.append(topBar, sheet);
+  }
+
+  function renderWorkspace() {
+    const pack = getPacks().find((p) => p.id === state.activePackId);
+    if (!pack) {
+      renderLauncher();
+      return;
+    }
+    document.body.dataset.calmNight = String(pack.id === 'calm-bedtime-seasons');
+    document.getElementById('launcher-view').classList.add('hidden');
+    const ws = document.getElementById('workspace-view');
+    ws.classList.remove('hidden');
+
+    document.getElementById('ws-title').textContent = `${pack.emoji} ${pack.title}`;
+    document.getElementById('ws-subtitle').textContent = `${pack.ageRange} • ${pack.summary}`;
+
+    const modeTabs = document.getElementById('ws-mode-tabs');
+    modeTabs.textContent = '';
+    [
+      { id: 'ispy', label: '🔍 Seek & Count (I Spy)' },
+      { id: 'powers', label: '⚡ Powers & Passport' },
+      { id: 'story', label: '📖 Story & Audio' },
+      { id: 'print', label: `🖨️ ${pack.printable.shortTitle}` },
+    ].forEach((tab) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.wsTab = tab.id;
+      b.setAttribute('aria-pressed', String(state.activeTab === tab.id));
+      b.textContent = tab.label;
+      b.addEventListener('click', () => {
+        stopSpeech();
+        state.activeTab = tab.id;
+        playTone(3);
+        renderWorkspace();
+      });
+      modeTabs.appendChild(b);
+    });
+
+    const panel = document.getElementById('ws-panel');
+    panel.textContent = '';
+    if (state.activeTab === 'ispy') renderISpyTab(panel, pack);
+    else if (state.activeTab === 'powers') renderPowersTab(panel, pack);
+    else if (state.activeTab === 'story') renderStoryTab(panel, pack);
+    else renderPrintTab(panel, pack);
+  }
+
+  function wireGlobalControls() {
+    const p1Input = document.getElementById('input-p1');
+    const p2Input = document.getElementById('input-p2');
+    p1Input.value = state.p1;
+    p2Input.value = state.p2;
+    p1Input.addEventListener('input', () => {
+      state.p1 = p1Input.value.trim() || 'Explorer 1';
+      saveState();
+      if (state.activePackId) renderWorkspace();
+    });
+    p2Input.addEventListener('input', () => {
+      state.p2 = p2Input.value.trim() || 'Explorer 2';
+      saveState();
+      if (state.activePackId) renderWorkspace();
+    });
+
+    document.querySelectorAll('[data-play-mode-btn]').forEach((btn) => {
+      const sync = () => {
+        document.body.dataset.playMode = state.playMode;
+        document.querySelectorAll('[data-play-mode-btn]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.dataset.playModeBtn === state.playMode));
+        });
+      };
+      btn.addEventListener('click', () => {
+        state.playMode = btn.dataset.playModeBtn;
+        sync();
+        playTone(4);
+        if (state.activePackId) renderWorkspace();
+      });
+      sync();
+    });
+
+    document.getElementById('btn-back-launcher').addEventListener('click', () => {
+      stopSpeech();
+      state.activePackId = null;
+      playTone(2);
+      renderLauncher();
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    loadState();
+    wireGlobalControls();
+    if (state.activePackId) renderWorkspace();
+    else renderLauncher();
+  });
+})();
