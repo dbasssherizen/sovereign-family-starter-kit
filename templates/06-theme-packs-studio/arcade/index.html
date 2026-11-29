@@ -52,6 +52,18 @@
     .bridge-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; margin: 0.8rem 0; padding: 0.9rem 0.6rem; border-radius: 14px; background: linear-gradient(180deg, #bae6fd 0%, #7dd3fc 62%, #0284c7 62%, #0369a1 100%); }
     .bridge-slot { min-height: 76px; border-radius: 10px; border: 2px dashed rgba(255,255,255,0.85); background: rgba(255,255,255,0.22); color: #0f172a; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.84rem; }
     .bridge-slot.filled { border-style: solid; background: #fef3c7; border-color: #92400e; }
+
+    /* Game 6: Kids Storybook Creator */
+    .sb-canvas-wrap { position: relative; width: 100%; border-radius: 14px; overflow: hidden; border: 2px solid var(--border); background: #fff; touch-action: none; }
+    .sb-canvas-wrap canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+    .sb-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.65rem 0; align-items: center; }
+    .sb-input { width: 100%; min-height: 44px; padding: 0.45rem 0.8rem; border-radius: 12px; border: 1.5px solid var(--border); background: #fff; font-size: 0.95rem; font-family: inherit; }
+    .sb-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.7rem; margin-top: 0.85rem; }
+    .sb-book { border-radius: 14px; border: 1.5px solid var(--border); background: var(--alt); padding: 0.6rem; display: flex; flex-direction: column; gap: 0.4rem; }
+    .sb-book img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; }
+    .lang-group { display: inline-flex; gap: 0.25rem; background: var(--alt); padding: 0.2rem; border-radius: 999px; border: 1.5px solid var(--border); }
+    .lang-group button { min-height: 36px; padding: 0.2rem 0.65rem; font-size: 0.8rem; border: none; background: transparent; }
+    .lang-group button[aria-pressed="true"] { background: var(--brand); color: #fff; }
   </style>
 </head>
 <body>
@@ -59,9 +71,14 @@
     <header>
       <div>
         <h1>🎮 Sovereign Learning Arcade</h1>
-        <div style="font-size:0.86rem;color:var(--muted);">5 Calm Offline Mini-Games • Reading • Math • Color &amp; Patterns • Structural Engineering</div>
+        <div style="font-size:0.86rem;color:var(--muted);">6 Calm Offline Mini-Games • Bilingual EN/ES/FR • Storybook Creator • Zero-Egress</div>
       </div>
-      <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+      <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
+        <div class="lang-group" role="group" aria-label="Bilingual Immersion Language">
+          <button type="button" data-lang="en" aria-pressed="true">🌐 EN</button>
+          <button type="button" data-lang="es" aria-pressed="false">ES</button>
+          <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+        </div>
         <span id="star-counter" style="display:inline-flex;align-items:center;padding:0.35rem 0.8rem;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:800;">⭐ 0 Stars</span>
         <a href="../index.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0.4rem 0.85rem;border-radius:999px;border:1.5px solid var(--border);text-decoration:none;font-weight:700;color:var(--text);">⬅ 12 Theme Packs</a>
       </div>
@@ -73,6 +90,7 @@
       <button type="button" role="tab" data-game="math" aria-pressed="false">🔢 Fraction Pizza &amp; Frog Hop</button>
       <button type="button" role="tab" data-game="color" aria-pressed="false">🎨 Color Mixer &amp; Patterns</button>
       <button type="button" role="tab" data-game="bridge" aria-pressed="false">🌉 Bridge Builder Lab</button>
+      <button type="button" role="tab" data-game="storybook" aria-pressed="false">📖 My Own Storybook</button>
     </nav>
 
     <section id="arcade-stage" class="stage" aria-live="polite"></section>
@@ -84,6 +102,9 @@
       let actx = null;
       let stars = parseInt(localStorage.getItem('arcade_stars_v1') || '0', 10) || 0;
       let activeGame = 'memory';
+      let lang = localStorage.getItem('sovereign_lang_v1') || 'en';
+      const LANG_BCP47 = { en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
+      const LANG_NAMES = { en: 'English', es: 'Español', fr: 'Français' };
 
       function chime(i = 3, dur = 0.35) {
         try {
@@ -116,23 +137,28 @@
         } catch {}
       }
 
-      function speakWord(txt) {
+      function speakWord(txt, langCode = lang) {
         try {
           if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
             const u = new SpeechSynthesisUtterance(txt);
-            u.rate = 0.92;
+            u.lang = LANG_BCP47[langCode] || 'en-US';
+            u.rate = 0.9;
             window.speechSynthesis.speak(u);
           }
         } catch {}
       }
 
-      // GAME 1: SOUND & ANIMAL MEMORY MATCH
+      // GAME 1: SOUND & ANIMAL MEMORY MATCH (BILINGUAL EN/ES/FR)
       let memSize = 6;
       function renderMemory(root) {
         const PAIRS = [
-          { icon: '🐙', word: 'Octopus' }, { icon: '🦋', word: 'Monarch' }, { icon: '🦉', word: 'Snowy Owl' },
-          { icon: '🐢', word: 'Sea Turtle' }, { icon: '🚀', word: 'Rocket' }, { icon: '🦕', word: 'Dino' },
+          { icon: '🐙', en: 'Octopus', es: 'El Pulpo', fr: 'Le Poulpe' },
+          { icon: '🦋', en: 'Monarch', es: 'La Monarca', fr: 'Le Monarque' },
+          { icon: '🦉', en: 'Snowy Owl', es: 'El Búho Nival', fr: 'Le Harfang' },
+          { icon: '🐢', en: 'Sea Turtle', es: 'La Tortuga', fr: 'La Tortue' },
+          { icon: '🚀', en: 'Rocket', es: 'El Cohete', fr: 'La Fusée' },
+          { icon: '🦕', en: 'Dino', es: 'El Dinosaurio', fr: 'Le Dinosaure' },
         ];
         const chosen = PAIRS.slice(0, memSize / 2);
         const deck = [...chosen, ...chosen].map((c, idx) => ({ ...c, uid: idx, open: false, matched: false }))
@@ -140,9 +166,14 @@
         let picked = [];
 
         const draw = () => {
+          const promptTxt = lang === 'es'
+            ? `🎵 ¡Toca las tarjetas para escuchar y emparejar! (${deck.filter(d => d.matched).length / 2}/${chosen.length})`
+            : lang === 'fr'
+            ? `🎵 Touche les cartes pour écouter et associer ! (${deck.filter(d => d.matched).length / 2}/${chosen.length})`
+            : `🎵 Tap cards to hear & match pairs! (${deck.filter(d => d.matched).length / 2}/${chosen.length} pairs)`;
           root.innerHTML = `
             <div class="banner">
-              <span>🎵 Tap cards to hear &amp; match pairs! (${deck.filter(d => d.matched).length / 2}/${chosen.length} pairs)</span>
+              <span>${promptTxt}</span>
               <div style="display:flex;gap:0.35rem;">
                 <button type="button" id="m-easy" aria-pressed="${memSize === 6}">🐣 Toddler (6)</button>
                 <button type="button" id="m-exp" aria-pressed="${memSize === 12}">🧭 Explorer (12)</button>
@@ -154,20 +185,22 @@
           root.querySelector('#m-exp').onclick = () => { memSize = 12; renderMemory(root); };
           const g = root.querySelector('#mem-grid');
           deck.forEach((card) => {
+            const label = card[lang] || card.en;
+            const sub = lang !== 'en' ? `<span style="font-size:0.68rem;color:var(--muted);">${card.en}</span>` : '';
             const b = document.createElement('button');
             b.type = 'button';
             b.className = `mem-card${card.open ? ' open' : ''}${card.matched ? ' matched' : ''}`;
-            b.innerHTML = card.open || card.matched ? `<span>${card.icon}</span><span class="mem-word">${card.word}</span>` : '<span>🌿</span>';
+            b.innerHTML = card.open || card.matched ? `<span>${card.icon}</span><span class="mem-word">${label}</span>${sub}` : '<span>🌿</span>';
             b.onclick = () => {
               if (card.open || card.matched || picked.length >= 2) return;
               card.open = true;
               chime(card.uid);
-              speakWord(card.word);
+              speakWord(label, lang);
               picked.push(card);
               draw();
               if (picked.length === 2) {
                 const [a, c2] = picked;
-                if (a.word === c2.word) {
+                if (a.en === c2.en) {
                   a.matched = c2.matched = true;
                   picked = [];
                   celebrate();
@@ -430,19 +463,277 @@
         draw();
       }
 
+      // GAME 6: KIDS' "MY OWN STORYBOOK" CREATOR (GUIDED WATERCOLOR + STAMPS + LOCAL VOICE)
+      function renderStorybook(root) {
+        const SB_KEY = 'sovereign_kids_storybooks_v1';
+        const BACKDROPS = [
+          { id: 'ocean', label: '🌊 Ocean Reef', src: '../art/ocean-reef.webp' },
+          { id: 'dunes', label: '🏖️ Lake Dunes', src: '../art/lakefront-dunes.webp' },
+          { id: 'mars', label: '🪐 Red Planet', src: '../art/mars-crater.webp' },
+          { id: 'dino', label: '🦕 Dino Valley', src: '../art/jurassic-valley.webp' },
+          { id: 'fireflies', label: '✨ Firefly Meadow', src: '../art/summer-fireflies.webp' },
+          { id: 'cabin', label: '❄️ Snow Cabin', src: '../art/winter-cabin.webp' },
+        ];
+        const STAMPS = ['🐙', '🐢', '🦋', '🦉', '🦊', '🦕', '🚀', '🌈', '⭐', '🏕️'];
+        const COLORS = ['#1f2937', '#2d5a3d', '#0284c7', '#d97706', '#dc2626', '#7c3aed'];
+
+        let activeBg = BACKDROPS[0];
+        let mode = 'stamp'; // stamp | brush
+        let activeStamp = '🐙';
+        let brushColor = COLORS[1];
+        let strokes = []; // { type:'stamp', x, y, emoji } | { type:'path', color, pts:[[x,y],...] }
+        let currentPath = null;
+        let voiceDataUrl = null;
+        let recorder = null;
+        let bgImg = new Image();
+
+        function loadBooks() {
+          try { return JSON.parse(localStorage.getItem(SB_KEY) || '[]'); } catch { return []; }
+        }
+        function saveBooks(list) {
+          try { localStorage.setItem(SB_KEY, JSON.stringify(list.slice(0, 12))); } catch {}
+        }
+
+        root.innerHTML = `
+          <div class="banner">
+            <span>📖 Pick a painted world, add stamps or watercolor lines, record your voice, and save to your Family Bookshelf!</span>
+            <button type="button" id="sb-clear">🔄 Start Fresh</button>
+          </div>
+          <div class="sb-tools" id="sb-bgs"></div>
+          <div class="sb-tools">
+            <button type="button" id="sb-mode-stamp" aria-pressed="true">✨ Stamp Mode</button>
+            <button type="button" id="sb-mode-brush" aria-pressed="false">🖌️ Paint Brush</button>
+            <button type="button" id="sb-undo">↩ Undo</button>
+            <span id="sb-palette" style="display:inline-flex;gap:0.3rem;flex-wrap:wrap;"></span>
+          </div>
+          <div class="sb-canvas-wrap">
+            <canvas id="sb-canvas" width="720" height="405"></canvas>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr;gap:0.5rem;margin-top:0.65rem;">
+            <input id="sb-title" class="sb-input" type="text" maxlength="60" placeholder="Story Title (e.g., The Brave Sea Turtle)" />
+            <input id="sb-caption" class="sb-input" type="text" maxlength="160" placeholder="What happens on this page?" />
+            <div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">
+              <button type="button" id="sb-rec">🎙️ Record My Voice (15s)</button>
+              <button type="button" id="sb-save" class="btn-accent">💾 Save to My Bookshelf</button>
+              <span id="sb-status" style="font-size:0.84rem;font-weight:700;color:var(--brand);"></span>
+            </div>
+          </div>
+          <h3 style="margin:1.1rem 0 0.35rem;font-family:Georgia,serif;color:var(--brand);">📚 Our Saved Storybooks</h3>
+          <div id="sb-shelf" class="sb-shelf"></div>
+        `;
+
+        const canvas = root.querySelector('#sb-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function redraw() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#faf8f4';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          if (bgImg.complete && bgImg.naturalWidth > 0) {
+            ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+          }
+          strokes.forEach((s) => {
+            if (s.type === 'stamp') {
+              ctx.font = '46px serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(s.emoji, s.x, s.y);
+            } else if (s.type === 'path' && s.pts.length > 1) {
+              ctx.strokeStyle = s.color;
+              ctx.lineWidth = 7;
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              ctx.beginPath();
+              ctx.moveTo(s.pts[0][0], s.pts[0][1]);
+              for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i][0], s.pts[i][1]);
+              ctx.stroke();
+            }
+          });
+        }
+
+        function setBackdrop(bg) {
+          activeBg = bg;
+          bgImg = new Image();
+          bgImg.onload = redraw;
+          bgImg.src = bg.src;
+          root.querySelectorAll('#sb-bgs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bg === bg.id)));
+        }
+
+        const bgBox = root.querySelector('#sb-bgs');
+        BACKDROPS.forEach((bg) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.dataset.bg = bg.id; b.textContent = bg.label;
+          b.setAttribute('aria-pressed', String(bg.id === activeBg.id));
+          b.onclick = () => { chime(3); setBackdrop(bg); };
+          bgBox.appendChild(b);
+        });
+
+        function renderPalette() {
+          const pal = root.querySelector('#sb-palette');
+          pal.textContent = '';
+          if (mode === 'stamp') {
+            STAMPS.forEach((em) => {
+              const b = document.createElement('button');
+              b.type = 'button'; b.textContent = em; b.style.fontSize = '1.15rem';
+              b.setAttribute('aria-pressed', String(em === activeStamp));
+              b.onclick = () => { activeStamp = em; chime(4); renderPalette(); };
+              pal.appendChild(b);
+            });
+          } else {
+            COLORS.forEach((col) => {
+              const b = document.createElement('button');
+              b.type = 'button'; b.style.background = col; b.style.minWidth = '38px'; b.style.borderColor = col === brushColor ? '#000' : 'transparent';
+              b.setAttribute('aria-label', `Color ${col}`);
+              b.onclick = () => { brushColor = col; chime(2); renderPalette(); };
+              pal.appendChild(b);
+            });
+          }
+        }
+
+        function ptFromEvent(e) {
+          const r = canvas.getBoundingClientRect();
+          const cx = e.touches ? e.touches[0].clientX : e.clientX;
+          const cy = e.touches ? e.touches[0].clientY : e.clientY;
+          return [(cx - r.left) * (canvas.width / r.width), (cy - r.top) * (canvas.height / r.height)];
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+          const [x, y] = ptFromEvent(e);
+          if (mode === 'stamp') {
+            strokes.push({ type: 'stamp', x, y, emoji: activeStamp });
+            chime(5);
+            redraw();
+          } else {
+            currentPath = { type: 'path', color: brushColor, pts: [[x, y]] };
+            strokes.push(currentPath);
+            redraw();
+          }
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!currentPath) return;
+          currentPath.pts.push(ptFromEvent(e));
+          redraw();
+        });
+        window.addEventListener('pointerup', () => { currentPath = null; });
+
+        root.querySelector('#sb-mode-stamp').onclick = () => {
+          mode = 'stamp';
+          root.querySelector('#sb-mode-stamp').setAttribute('aria-pressed', 'true');
+          root.querySelector('#sb-mode-brush').setAttribute('aria-pressed', 'false');
+          renderPalette();
+        };
+        root.querySelector('#sb-mode-brush').onclick = () => {
+          mode = 'brush';
+          root.querySelector('#sb-mode-stamp').setAttribute('aria-pressed', 'false');
+          root.querySelector('#sb-mode-brush').setAttribute('aria-pressed', 'true');
+          renderPalette();
+        };
+        root.querySelector('#sb-undo').onclick = () => { strokes.pop(); redraw(); };
+        root.querySelector('#sb-clear').onclick = () => { strokes = []; voiceDataUrl = null; redraw(); };
+
+        root.querySelector('#sb-rec').onclick = async () => {
+          const st = root.querySelector('#sb-status');
+          if (recorder && recorder.state === 'recording') {
+            recorder.stop();
+            return;
+          }
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const chunks = [];
+            recorder = new MediaRecorder(stream);
+            recorder.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+            recorder.onstop = () => {
+              stream.getTracks().forEach((t) => t.stop());
+              const blob = new Blob(chunks, { type: 'audio/webm' });
+              const fr = new FileReader();
+              fr.onloadend = () => { voiceDataUrl = fr.result; st.textContent = '🎙️ Voice recorded locally!'; };
+              fr.readAsDataURL(blob);
+              root.querySelector('#sb-rec').textContent = '🎙️ Re-Record Voice';
+            };
+            recorder.start();
+            root.querySelector('#sb-rec').textContent = '⏹️ Stop Recording';
+            st.textContent = 'Recording locally (up to 15s)…';
+            setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 15000);
+          } catch {
+            st.textContent = 'Microphone permission needed to record voice.';
+          }
+        };
+
+        function renderShelf() {
+          const shelf = root.querySelector('#sb-shelf');
+          const books = loadBooks();
+          shelf.textContent = '';
+          if (!books.length) {
+            shelf.innerHTML = '<div style="font-size:0.86rem;color:var(--muted);">No saved storybooks yet — create your first page above!</div>';
+            return;
+          }
+          books.forEach((bk, idx) => {
+            const card = document.createElement('article');
+            card.className = 'sb-book';
+            card.innerHTML = `
+              <img src="${bk.img}" alt="${bk.title}" />
+              <strong style="font-family:Georgia,serif;">${bk.title}</strong>
+              <div style="font-size:0.82rem;color:var(--muted);">${bk.caption || ''}</div>
+              <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                <button type="button" class="sb-play">🔊 Read</button>
+                <button type="button" class="sb-del">🗑️</button>
+              </div>
+            `;
+            card.querySelector('.sb-play').onclick = () => {
+              if (bk.voice) { new Audio(bk.voice).play().catch(() => {}); }
+              else speakWord(`${bk.title}. ${bk.caption || ''}`, lang);
+            };
+            card.querySelector('.sb-del').onclick = () => {
+              const next = loadBooks().filter((_, i) => i !== idx);
+              saveBooks(next);
+              renderShelf();
+            };
+            shelf.appendChild(card);
+          });
+        }
+
+        root.querySelector('#sb-save').onclick = () => {
+          const title = (root.querySelector('#sb-title').value || '').trim() || 'My Watercolor Story';
+          const caption = (root.querySelector('#sb-caption').value || '').trim();
+          let imgData = activeBg.src;
+          try { imgData = canvas.toDataURL('image/jpeg', 0.72); } catch {}
+          const books = loadBooks();
+          books.unshift({ title, caption, img: imgData, voice: voiceDataUrl, createdAt: Date.now() });
+          saveBooks(books);
+          celebrate();
+          root.querySelector('#sb-status').textContent = '🌟 Saved to Our Family Bookshelf!';
+          renderShelf();
+        };
+
+        setBackdrop(activeBg);
+        renderPalette();
+        renderShelf();
+      }
+
       function renderActive() {
         document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.game === activeGame)));
+        document.querySelectorAll('.lang-group button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
         const stage = document.getElementById('arcade-stage');
         if (activeGame === 'memory') renderMemory(stage);
         else if (activeGame === 'phonics') renderPhonics(stage);
         else if (activeGame === 'math') renderMath(stage);
         else if (activeGame === 'color') renderColor(stage);
+        else if (activeGame === 'storybook') renderStorybook(stage);
         else renderBridge(stage);
       }
 
       document.getElementById('star-counter').textContent = `⭐ ${stars} Stars`;
       document.querySelectorAll('.tabs button').forEach((b) => {
         b.addEventListener('click', () => { activeGame = b.dataset.game; chime(4); renderActive(); });
+      });
+      document.querySelectorAll('.lang-group button').forEach((b) => {
+        b.addEventListener('click', () => {
+          lang = b.dataset.lang;
+          try { localStorage.setItem('sovereign_lang_v1', lang); } catch {}
+          chime(5);
+          speakWord(LANG_NAMES[lang], lang);
+          renderActive();
+        });
       });
       renderActive();
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

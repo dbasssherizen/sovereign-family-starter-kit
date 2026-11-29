@@ -44,6 +44,7 @@
     category: 'all',
     playMode: 'explorer', // explorer | toddler | coop
     soundEnabled: true,
+    lang: window.localStorage.getItem('sovereign_lang_v1') || 'en', // en | es | fr
     p1: 'Explorer 1',
     p2: 'Explorer 2',
     activePackId: null,
@@ -120,8 +121,64 @@
     if (fill) fill.style.width = `${pct}%`;
   }
 
+  const CUSTOM_PACKS_KEY = 'sovereign_custom_theme_packs_v1';
+  let hubCustomPacks = [];
+
+  const BILINGUAL_WORDS = {
+    octopus: { es: 'El Pulpo', fr: 'Le Poulpe' },
+    turtle: { es: 'La Tortuga', fr: 'La Tortue' },
+    whale: { es: 'La Ballena', fr: 'La Baleine' },
+    dolphin: { es: 'El Delfín', fr: 'Le Dauphin' },
+    jellyfish: { es: 'La Medusa', fr: 'La Méduse' },
+    shark: { es: 'El Tiburón', fr: 'Le Requin' },
+    crab: { es: 'El Cangrejo', fr: 'Le Crabe' },
+    starfish: { es: 'La Estrella de Mar', fr: 'L’Étoile de Mer' },
+    owl: { es: 'El Búho', fr: 'Le Hibou' },
+    monarch: { es: 'La Mariposa Monarca', fr: 'Le Monarque' },
+    butterfly: { es: 'La Mariposa', fr: 'Le Papillon' },
+    fox: { es: 'El Zorro', fr: 'Le Renard' },
+    bear: { es: 'El Oso', fr: 'L’Ours' },
+    rocket: { es: 'El Cohete', fr: 'La Fusée' },
+    rover: { es: 'El Explorador', fr: 'Le Rover' },
+    saturn: { es: 'Saturno', fr: 'Saturne' },
+    mars: { es: 'Marte', fr: 'Mars' },
+    bridge: { es: 'El Puente', fr: 'Le Pont' },
+    bee: { es: 'La Abeja', fr: 'L’Abeille' },
+    flower: { es: 'La Flor', fr: 'La Fleur' },
+    firefly: { es: 'La Luciérnaga', fr: 'La Luciole' },
+    cabin: { es: 'La Cabaña', fr: 'Le Chalet' },
+    train: { es: 'El Tren', fr: 'Le Train' },
+    cloud: { es: 'La Nube', fr: 'Le Nuage' },
+    dino: { es: 'El Dinosaurio', fr: 'Le Dinosaure' },
+  };
+
+  function bilingualLabel(text) {
+    if (!text || state.lang === 'en') return text;
+    const low = String(text).toLowerCase();
+    for (const [k, map] of Object.entries(BILINGUAL_WORDS)) {
+      if (low.includes(k) && map[state.lang]) {
+        return `${text} (${map[state.lang]})`;
+      }
+    }
+    return text;
+  }
+
   function getPacks() {
-    return Array.isArray(window.SOVEREIGN_THEME_PACKS) ? window.SOVEREIGN_THEME_PACKS : [];
+    const base = Array.isArray(window.SOVEREIGN_THEME_PACKS) ? window.SOVEREIGN_THEME_PACKS : [];
+    let localCustom = [];
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(CUSTOM_PACKS_KEY) || '[]');
+      if (Array.isArray(parsed)) localCustom = parsed;
+    } catch {}
+    const seen = new Set(base.map((p) => p.id));
+    const extras = [];
+    [...hubCustomPacks, ...localCustom].forEach((p) => {
+      if (p && p.id && !seen.has(p.id)) {
+        seen.add(p.id);
+        extras.push(p);
+      }
+    });
+    return [...base, ...extras];
   }
 
   function loadState() {
@@ -721,7 +778,7 @@
         pin.dataset.targetId = t.id;
         pin.style.left = `${Math.max(15, Math.min(85, t.cx))}%`;
         pin.style.top = `${Math.max(12, Math.min(88, t.cy))}%`;
-        pin.textContent = `⭐ ${t.label}`;
+        pin.textContent = `⭐ ${bilingualLabel(t.label)}`;
         overlay.appendChild(pin);
       }
     });
@@ -1240,6 +1297,27 @@
       syncSound();
     }
 
+    const langBtn = document.getElementById('btn-lang-toggle');
+    if (langBtn) {
+      const ORDER = ['en', 'es', 'fr'];
+      const LABELS = { en: '🌐 EN', es: '🌐 ES', fr: '🌐 FR' };
+      const syncLang = () => {
+        langBtn.textContent = LABELS[state.lang] || '🌐 EN';
+        langBtn.setAttribute('aria-pressed', String(state.lang !== 'en'));
+      };
+      langBtn.addEventListener('click', () => {
+        const idx = ORDER.indexOf(state.lang);
+        state.lang = ORDER[(idx + 1) % ORDER.length];
+        try { window.localStorage.setItem('sovereign_lang_v1', state.lang); } catch {}
+        syncLang();
+        playTone(5);
+        showToast(state.lang === 'es' ? '🌐 Modo Bilingüe: Español activado' : state.lang === 'fr' ? '🌐 Mode Bilingue : Français activé' : '🌐 Language: English');
+        if (state.activePackId) renderWorkspace();
+        else renderLauncher();
+      });
+      syncLang();
+    }
+
     // Unlock Web Audio reliably on iOS Safari / Android Chrome first pointer gesture
     window.addEventListener('pointerdown', () => {
       if (state.soundEnabled) ensureAudioReady();
@@ -1339,5 +1417,13 @@
     wireGlobalControls();
     if (state.activePackId) renderWorkspace();
     else renderLauncher();
+    if (window.location.pathname.startsWith('/packs/')) {
+      fetch('/api/custom-packs').then((r) => r.ok ? r.json() : null).then((d) => {
+        if (d && Array.isArray(d.packs) && d.packs.length) {
+          hubCustomPacks = d.packs;
+          if (!state.activePackId) renderLauncher();
+        }
+      }).catch(() => {});
+    }
   });
 })();
