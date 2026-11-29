@@ -105,14 +105,74 @@ button[aria-pressed="true"] {
   padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(3rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 
-/* Header & Explorer Bar */
+/* Header & Collapsible Options Drawer (Compact Above-the-Fold Mobile First) */
 .studio-header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.85rem;
-  padding: 1rem 1.2rem;
+  gap: 0.6rem;
+  padding: 0.7rem 0.95rem;
+}
+.header-primary-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+.options-drawer {
+  background: var(--astryx-surface);
+  border: 1.5px solid var(--astryx-border);
+  border-radius: var(--astryx-radius);
+  padding: 0.85rem;
+  margin-bottom: 0.75rem;
+  box-shadow: var(--astryx-shadow);
+}
+.options-drawer.hidden {
+  display: none;
+}
+#category-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.25rem;
+  margin-bottom: 0.7rem;
+}
+#category-tabs::-webkit-scrollbar {
+  display: none;
+}
+#category-tabs button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 40px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.86rem;
+}
+#studio-progress-strip {
+  padding: 0.5rem 0.85rem;
+  margin-bottom: 0.65rem;
+}
+@media (max-width: 640px) {
+  .app-shell {
+    padding: max(0.65rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(2.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  }
+  .studio-title {
+    font-size: 1.12rem !important;
+  }
+  .studio-subtitle-desktop {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .studio-header {
+    padding: 0.45rem 0.8rem;
+    margin-bottom: 0.5rem;
+  }
+  .studio-subtitle-desktop {
+    display: none;
+  }
+}
   border-radius: var(--astryx-radius);
   background: var(--astryx-surface);
   border: 1.5px solid var(--astryx-border);
