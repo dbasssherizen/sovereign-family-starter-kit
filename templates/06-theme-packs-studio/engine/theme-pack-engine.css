@@ -101,7 +101,7 @@ button[aria-pressed="true"] {
 .app-shell {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 1rem 1rem 3rem;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(3rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 
 /* Header & Explorer Bar */
@@ -186,6 +186,7 @@ button[aria-pressed="true"] {
   background: var(--astryx-surface);
   border: 1.5px solid var(--astryx-border);
   box-shadow: var(--astryx-shadow);
+  contain: layout style;
 }
 
 .pack-card-top {
@@ -356,10 +357,23 @@ button[aria-pressed="true"] {
   transform: translate(-50%, -50%) scale(1.15);
 }
 
+.ispy-tap-ripple {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 3px var(--astryx-brand);
+  opacity: 0.9;
+  pointer-events: none;
+  transition: transform 0.5s ease-out, opacity 0.5s ease-out;
+}
+
 .ispy-chip {
-  min-height: 40px;
-  padding: 0.3rem 0.75rem;
-  font-size: 0.86rem;
+  min-height: 44px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.88rem;
 }
 
 .ispy-chip.found {
@@ -477,10 +491,26 @@ body[data-play-mode="toddler"] .explorer-only {
   display: none !important;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@page {
+  size: letter portrait;
+  margin: 0.45in;
+}
+
 @media print {
   body {
     background: #ffffff !important;
     color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .no-print {
     display: none !important;
@@ -493,5 +523,11 @@ body[data-play-mode="toddler"] .explorer-only {
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .bingo-cell {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

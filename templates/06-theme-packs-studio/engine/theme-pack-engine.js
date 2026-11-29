@@ -12,10 +12,13 @@
 
   const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
   let audioCtx = null;
+  let audioMaster = null;
+  let preferredVoice = null;
 
   const state = {
     category: 'all',
     playMode: 'explorer', // explorer | toddler | coop
+    soundEnabled: true,
     p1: 'Explorer 1',
     p2: 'Explorer 2',
     activePackId: null,
@@ -39,6 +42,7 @@
       const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
       if (saved.p1) state.p1 = String(saved.p1).slice(0, 24);
       if (saved.p2) state.p2 = String(saved.p2).slice(0, 24);
+      if (typeof saved.soundEnabled === 'boolean') state.soundEnabled = saved.soundEnabled;
       if (saved.foundByPackScene) state.foundByPackScene = saved.foundByPackScene;
       if (saved.stampsByPack) state.stampsByPack = saved.stampsByPack;
     } catch {}
@@ -61,6 +65,7 @@
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
         p1: state.p1,
         p2: state.p2,
+        soundEnabled: state.soundEnabled,
         foundByPackScene: state.foundByPackScene,
         stampsByPack: state.stampsByPack,
       }));
@@ -80,26 +85,84 @@
     if (el) el.textContent = msg;
   }
 
-  function playTone(freqOrIdx, duration = 0.28, type = 'sine') {
+  function ensureAudioReady() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) {
+      audioCtx = new AC();
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.ratio.value = 4;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 2600;
+      filter.Q.value = 0.7;
+      filter.connect(comp);
+      comp.connect(audioCtx.destination);
+      audioMaster = filter;
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freqOrIdx, duration = 0.32, type = 'sine') {
+    if (!state.soundEnabled) return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
+      const ctx = ensureAudioReady();
+      if (!ctx || !audioMaster) return;
+      const now = ctx.currentTime;
       const freq = typeof freqOrIdx === 'number' && freqOrIdx < 30
         ? PENTATONIC[Math.abs(freqOrIdx) % PENTATONIC.length]
         : (freqOrIdx || 392);
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.11, audioCtx.currentTime + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration + 0.02);
+
+      // Warm dual-oscillator marimba/bell voice (fundamental + soft harmonic)
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc1.type = type === 'sawtooth' ? 'triangle' : type;
+      osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.18, now);
+
+      gain.gain.setValueAtTime(0.0008, now);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.022);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+      osc1.connect(gain);
+      osc2.connect(g2);
+      g2.connect(gain);
+      gain.connect(audioMaster);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + duration + 0.03);
+      osc2.stop(now + duration + 0.03);
+    } catch {}
+  }
+
+  function playCelebrationChord() {
+    if (!state.soundEnabled) return;
+    [0, 2, 4, 5].forEach((idx, i) => {
+      window.setTimeout(() => playTone(idx, 0.36, 'sine'), i * 85);
+    });
+  }
+
+  function pickWarmVoice() {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return;
+      const priority = ['Samantha', 'Karen', 'Google US English', 'Microsoft Aria', 'Moira', 'Tessa'];
+      preferredVoice =
+        priority.map((name) => voices.find((v) => v.name && v.name.includes(name))).find(Boolean) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en-us') && v.localService) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en')) ||
+        null;
     } catch {}
   }
 
@@ -110,12 +173,15 @@
   }
 
   function speak(text) {
+    if (!state.soundEnabled) return;
     const clean = personal(text).trim();
     if (!clean) return;
     stopSpeech();
     try {
       if ('speechSynthesis' in window) {
+        if (!preferredVoice) pickWarmVoice();
         const u = new SpeechSynthesisUtterance(clean);
+        if (preferredVoice) u.voice = preferredVoice;
         u.rate = state.playMode === 'toddler' ? 0.88 : 0.96;
         u.pitch = 1.02;
         window.speechSynthesis.speak(u);
@@ -137,27 +203,35 @@
   function renderSceneSvg(scene, pack) {
     const [topC, midC, botC] = scene.palette || pack.palette || ['#d7eef9', '#b8dfc9', '#e8d8b5'];
     const deco = (scene.scenery || []).map((d) =>
-      `<text x="${d.x}%" y="${d.y}%" font-size="${d.size || 46}" text-anchor="middle" dominant-baseline="central" opacity="${d.opacity ?? 0.35}">${d.icon}</text>`
+      `<text x="${d.x}%" y="${d.y}%" font-size="${d.size || 46}" text-anchor="middle" dominant-baseline="central" opacity="${d.opacity ?? 0.38}">${d.icon}</text>`
     ).join('');
     const items = scene.targets.map((t) => `
-      <g>
-        <circle cx="${t.cx}%" cy="${t.cy}%" r="34" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.42)" stroke-width="2" />
+      <g filter="url(#soft-shadow-${scene.id})">
+        <circle cx="${t.cx}%" cy="${t.cy}%" r="36" fill="rgba(255,255,255,0.26)" stroke="rgba(255,255,255,0.58)" stroke-width="2.5" />
         <text x="${t.cx}%" y="${t.cy}%" font-size="38" text-anchor="middle" dominant-baseline="central">${t.icon}</text>
       </g>
     `).join('');
 
     return `
-      <svg viewBox="0 0 800 500" preserveAspectRatio="none" aria-hidden="true">
+      <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <linearGradient id="sky-${scene.id}" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="${topC}" />
-            <stop offset="58%" stop-color="${midC}" />
+            <stop offset="56%" stop-color="${midC}" />
             <stop offset="100%" stop-color="${botC}" />
           </linearGradient>
+          <radialGradient id="glow-${scene.id}" cx="78%" cy="18%" r="55%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+          </radialGradient>
+          <filter id="soft-shadow-${scene.id}" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.18" />
+          </filter>
         </defs>
         <rect width="800" height="500" fill="url(#sky-${scene.id})" />
-        <path d="M0,335 Q200,295 400,330 T800,320 L800,500 L0,500 Z" fill="${botC}" opacity="0.65" />
-        <path d="M0,395 Q250,365 520,400 T800,385 L800,500 L0,500 Z" fill="${midC}" opacity="0.45" />
+        <rect width="800" height="500" fill="url(#glow-${scene.id})" />
+        <path d="M0,330 Q200,285 400,325 T800,315 L800,500 L0,500 Z" fill="${botC}" opacity="0.68" />
+        <path d="M0,395 Q250,360 520,400 T800,382 L800,500 L0,500 Z" fill="${midC}" opacity="0.45" />
         ${deco}
         ${items}
       </svg>
@@ -410,8 +484,8 @@
         const pin = document.createElement('div');
         pin.className = 'ispy-found-pin';
         pin.dataset.targetId = t.id;
-        pin.style.left = `${t.cx}%`;
-        pin.style.top = `${t.cy}%`;
+        pin.style.left = `${Math.max(15, Math.min(85, t.cx))}%`;
+        pin.style.top = `${Math.max(12, Math.min(88, t.cy))}%`;
         pin.textContent = `⭐ ${t.label}`;
         overlay.appendChild(pin);
       }
@@ -432,6 +506,18 @@
       if (!rect.width || !rect.height) return;
       const xPct = ((clientX - rect.left) / rect.width) * 100;
       const yPct = ((clientY - rect.top) / rect.height) * 100;
+
+      const rip = document.createElement('div');
+      rip.className = 'ispy-tap-ripple';
+      rip.style.left = `${Math.max(4, Math.min(96, xPct))}%`;
+      rip.style.top = `${Math.max(4, Math.min(96, yPct))}%`;
+      overlay.appendChild(rip);
+      window.requestAnimationFrame(() => {
+        rip.style.transform = 'translate(-50%, -50%) scale(1.7)';
+        rip.style.opacity = '0';
+      });
+      window.setTimeout(() => rip.remove(), 520);
+
       const hitRadius = 11.5;
       const near = (t) => Math.hypot(xPct - t.cx, yPct - t.cy) <= hitRadius;
 
@@ -442,8 +528,9 @@
         state.showHint = false;
         if (state.selectedTargetId === hit.id) state.selectedTargetId = null;
         saveState();
-        playTone(found.length + 3);
         const done = scene.targets.every((t) => found.includes(t.id));
+        if (done) playCelebrationChord();
+        else playTone(found.length + 3);
         speak(done ? `Hooray ${personal('{CREW}')}! You spotted everyone in ${scene.title}!` : `Awesome! You spotted ${hit.label}! ${hit.fact || ''}`);
         renderWorkspace();
         return;
@@ -787,6 +874,32 @@
       });
       sync();
     });
+
+    const soundBtn = document.getElementById('btn-sound-toggle');
+    if (soundBtn) {
+      const syncSound = () => {
+        soundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        soundBtn.textContent = state.soundEnabled ? '🔊 Sound On' : '🔇 Quiet Mode';
+      };
+      soundBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        if (!state.soundEnabled) stopSpeech();
+        else playTone(4);
+        saveState();
+        syncSound();
+      });
+      syncSound();
+    }
+
+    // Unlock Web Audio reliably on iOS Safari / Android Chrome first pointer gesture
+    window.addEventListener('pointerdown', () => {
+      if (state.soundEnabled) ensureAudioReady();
+    }, { once: true, passive: true });
+
+    if ('speechSynthesis' in window) {
+      pickWarmVoice();
+      window.speechSynthesis.onvoiceschanged = pickWarmVoice;
+    }
 
     document.getElementById('btn-back-launcher').addEventListener('click', () => {
       stopSpeech();
