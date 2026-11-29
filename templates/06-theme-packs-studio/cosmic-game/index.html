@@ -1275,27 +1275,38 @@
           ctx.beginPath(); ctx.arc(0, -40, rad, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Creature Power Back Accents (Wings / Tail)
+        // Authentic Space & Aerospace Back Accents (Rotors / Ion Jet / Rover Pack / Seismic Core)
         if (powerId === 'falcon') {
-          const flap = Math.sin(t * 2.0) * (vy < 0 ? 16 : 7);
-          const wg = ctx.createLinearGradient(-56, -68, -6, -34);
-          wg.addColorStop(0, '#BAE6FD'); wg.addColorStop(1, '#0284C7');
-          ctx.fillStyle = wg;
-          ctx.beginPath();
-          ctx.moveTo(-6, -46); ctx.quadraticCurveTo(-34, -76 + flap, -56, -54 + flap);
-          ctx.lineTo(-28, -28); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#0C4A6E'; ctx.lineWidth = 2; ctx.stroke();
+          // Ingenuity Mars Twin Carbon-Fiber Rotors spinning smoothly overhead
+          const spin = Math.sin(t * 4.5);
+          ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-4, -84); ctx.lineTo(-4, -96); ctx.stroke();
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
+          ctx.beginPath(); ctx.ellipse(-4, -96, 26 * Math.abs(spin) + 8, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#0284C7'; ctx.lineWidth = 1.6; ctx.stroke();
         } else if (powerId === 'cheetah') {
-          ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(-14, -26); ctx.quadraticCurveTo(-34, -30, -42, -46); ctx.stroke();
-          ctx.fillStyle = '#1C1917'; ctx.beginPath(); ctx.arc(-42, -46, 3.2, 0, Math.PI * 2); ctx.fill();
+          // Xenon Ion Thruster Jetpack Flame
+          const flick = 14 + Math.sin(t * 5) * 6;
+          const jg = ctx.createLinearGradient(-16, -34, -16 - flick, -26);
+          jg.addColorStop(0, '#FEF08A'); jg.addColorStop(0.5, '#38BDF8'); jg.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = jg;
+          ctx.beginPath();
+          ctx.moveTo(-14, -40); ctx.lineTo(-18 - flick, -31); ctx.lineTo(-14, -22); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#475569';
+          ctx.beginPath(); ctx.roundRect(-18, -42, 10, 22, 4); ctx.fill();
         } else if (powerId === 'beaver') {
-          ctx.fillStyle = '#78350F';
-          ctx.beginPath(); ctx.ellipse(-26, -18, 17, 7.5, -0.2, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#451A03'; ctx.lineWidth = 1.8; ctx.stroke();
+          // Sleek Titanium Rover Ramp Backpack + Mini Solar Wing
+          ctx.fillStyle = '#475569';
+          ctx.beginPath(); ctx.roundRect(-22, -48, 14, 24, 4); ctx.fill();
+          ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = '#0EA5E9';
+          ctx.fillRect(-20, -44, 10, 7);
+          ctx.fillStyle = '#F59E0B';
+          ctx.fillRect(-20, -34, 10, 4);
         } else if (powerId === 'trex') {
-          ctx.fillStyle = '#7C3AED';
-          ctx.beginPath(); ctx.moveTo(-12, -24); ctx.quadraticCurveTo(-38, -16, -46, -34); ctx.lineTo(-14, -12); ctx.closePath(); ctx.fill();
+          // Seismic Core Drill Halo
+          ctx.strokeStyle = '#A78BFA'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(0, -14, 22 + Math.sin(t * 3) * 3, 0, Math.PI * 2); ctx.stroke();
         }
 
         // Draw Full-Body Transparent PNG Character Sprite!
@@ -1407,67 +1418,67 @@
             ctx.beginPath(); ctx.ellipse(sx, p.y + 42, 14, 6, 0.1, 0, Math.PI * 2); ctx.fill();
           }
 
-          // Top grass/moss cap + swaying grass tufts
+          // Planetary crust rim & subtle crater pebbles (zero grass on Mars/space!)
           ctx.fillStyle = m.grassCol;
-          ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, 18, [12, 12, 4, 4]); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, 16, [10, 10, 4, 4]); ctx.fill();
           ctx.fillStyle = 'rgba(255,255,255,0.22)';
-          ctx.fillRect(p.x + 8, p.y + 2, p.w - 16, 4);
-          ctx.strokeStyle = m.grassCol; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-          const sway = Math.sin(now * 0.004) * 3;
-          for (let gx = p.x + 18; gx < p.x + p.w - 18; gx += 34) {
-            ctx.beginPath(); ctx.moveTo(gx, p.y + 2); ctx.lineTo(gx + sway, p.y - 7); ctx.stroke();
+          ctx.fillRect(p.x + 8, p.y + 2, p.w - 16, 3.5);
+          ctx.fillStyle = 'rgba(255,255,255,0.26)';
+          for (let gx = p.x + 22; gx < p.x + p.w - 22; gx += 46) {
+            ctx.beginPath(); ctx.ellipse(gx, p.y + 9, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill();
           }
         });
 
-        // 3b. Climbable Vines & Kelp Ladders
+        // 3b. Climbable Titanium Astronaut EVA Ladders (zero green vines on Mars!)
         (m.vines || []).forEach(v => {
-          ctx.strokeStyle = '#15803D'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(v.x + v.w / 2, v.y); ctx.lineTo(v.x + v.w / 2, v.y + v.h); ctx.stroke();
-          ctx.fillStyle = '#4ADE80';
-          for (let ly = v.y + 10; ly < v.y + v.h - 8; ly += 18) {
-            ctx.beginPath();
-            ctx.ellipse(v.x + v.w / 2 - 7, ly, 7, 3.5, -0.4, 0, Math.PI * 2);
-            ctx.ellipse(v.x + v.w / 2 + 7, ly + 8, 7, 3.5, 0.4, 0, Math.PI * 2);
-            ctx.fill();
+          const lx = v.x + v.w / 2;
+          ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(lx - 8, v.y); ctx.lineTo(lx - 8, v.y + v.h);
+          ctx.moveTo(lx + 8, v.y); ctx.lineTo(lx + 8, v.y + v.h);
+          ctx.stroke();
+          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 3;
+          for (let ly = v.y + 10; ly < v.y + v.h - 6; ly += 16) {
+            ctx.beginPath(); ctx.moveTo(lx - 7, ly); ctx.lineTo(lx + 7, ly); ctx.stroke();
           }
         });
 
-        // 4. Sculpted Coral / Root Low Tunnels (Octopus Squeeze)
+        // 4. Low Lunar / Martian Lava-Tube Tunnels (Micro-Drone Probe)
         m.tunnels.forEach(t => {
           const tg = ctx.createLinearGradient(0, t.y, 0, t.y + t.h);
-          tg.addColorStop(0, '#64748B');
-          tg.addColorStop(1, '#1E293B');
+          tg.addColorStop(0, '#475569');
+          tg.addColorStop(1, '#0F172A');
           ctx.fillStyle = tg;
           ctx.beginPath(); ctx.roundRect(t.x, t.y, t.w, t.h, 14); ctx.fill();
-          ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2.5; ctx.stroke();
-          ctx.fillStyle = '#FEF08A';
+          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#E0F2FE';
           ctx.font = '800 13.5px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('🐙 OCTOPUS SQUEEZE TUNNEL', t.x + t.w / 2, t.y + t.h / 2 + 5);
+          ctx.fillText('🛸 MICRO-DRONE LAVA TUBE', t.x + t.w / 2, t.y + t.h / 2 + 5);
           ctx.textAlign = 'left';
         });
 
-        // 5. Bark-Grained Cracked Log Barriers (Cheetah Smash)
+        // 5. Cracked Metallic Asteroid Rock Barriers (Ion Thruster / Seismic Drill)
         m.barriers.forEach(b => {
           if (b.broken) return;
           const bg = ctx.createLinearGradient(b.x, 0, b.x + b.w, 0);
-          bg.addColorStop(0, '#92400E'); bg.addColorStop(0.5, '#78350F'); bg.addColorStop(1, '#451A03');
+          bg.addColorStop(0, '#64748B'); bg.addColorStop(0.5, '#334155'); bg.addColorStop(1, '#1E293B');
           ctx.fillStyle = bg;
           ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 8); ctx.fill();
-          ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.moveTo(b.x + 8, b.y + 18); ctx.lineTo(b.x + 28, b.y + 52);
           ctx.lineTo(b.x + 12, b.y + 84); ctx.lineTo(b.x + 24, b.y + 106);
           ctx.stroke();
         });
 
-        // 6. Notched Timber Beaver Log Bridges
+        // 6. Sleek Titanium Truss Rover Ramps (zero timber logs on Mars!)
         bridges.forEach(br => {
-          ctx.fillStyle = '#92400E';
-          ctx.beginPath(); ctx.roundRect(br.x, br.y, br.w, br.h, 9); ctx.fill();
-          ctx.strokeStyle = '#451A03'; ctx.lineWidth = 2; ctx.stroke();
-          ctx.fillStyle = '#D97706';
+          ctx.fillStyle = '#475569';
+          ctx.beginPath(); ctx.roundRect(br.x, br.y, br.w, br.h, 7); ctx.fill();
+          ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#F59E0B';
           for (let lx = br.x + 10; lx < br.x + br.w - 14; lx += 22) {
-            ctx.beginPath(); ctx.roundRect(lx, br.y + 3, 16, br.h - 6, 4); ctx.fill();
+            ctx.beginPath(); ctx.roundRect(lx, br.y + 4, 14, br.h - 8, 3); ctx.fill();
           }
         });
 
