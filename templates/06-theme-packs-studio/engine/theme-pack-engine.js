@@ -262,42 +262,87 @@
     return state.stampsByPack[packId];
   }
 
-  function renderSceneSvg(scene, pack) {
-    const [topC, midC, botC] = scene.palette || pack.palette || ['#d7eef9', '#b8dfc9', '#e8d8b5'];
-    const deco = (scene.scenery || []).map((d) =>
-      `<text x="${d.x}%" y="${d.y}%" font-size="${d.size || 46}" text-anchor="middle" dominant-baseline="central" opacity="${d.opacity ?? 0.38}">${d.icon}</text>`
-    ).join('');
-    const items = scene.targets.map((t) => `
-      <g filter="url(#soft-shadow-${scene.id})">
-        <circle cx="${t.cx}%" cy="${t.cy}%" r="36" fill="rgba(255,255,255,0.26)" stroke="rgba(255,255,255,0.58)" stroke-width="2.5" />
-        <text x="${t.cx}%" y="${t.cy}%" font-size="38" text-anchor="middle" dominant-baseline="central">${t.icon}</text>
-      </g>
-    `).join('');
+  let ambientRaf = null;
 
-    return `
-      <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <defs>
-          <linearGradient id="sky-${scene.id}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${topC}" />
-            <stop offset="56%" stop-color="${midC}" />
-            <stop offset="100%" stop-color="${botC}" />
-          </linearGradient>
-          <radialGradient id="glow-${scene.id}" cx="78%" cy="18%" r="55%">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35" />
-            <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-          </radialGradient>
-          <filter id="soft-shadow-${scene.id}" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.18" />
-          </filter>
-        </defs>
-        <rect width="800" height="500" fill="url(#sky-${scene.id})" />
-        <rect width="800" height="500" fill="url(#glow-${scene.id})" />
-        <path d="M0,330 Q200,285 400,325 T800,315 L800,500 L0,500 Z" fill="${botC}" opacity="0.68" />
-        <path d="M0,395 Q250,360 520,400 T800,382 L800,500 L0,500 Z" fill="${midC}" opacity="0.45" />
-        ${deco}
-        ${items}
-      </svg>
-    `;
+  function stopAmbientCanvas() {
+    if (ambientRaf) {
+      window.cancelAnimationFrame(ambientRaf);
+      ambientRaf = null;
+    }
+  }
+
+  function startAmbientCanvas(canvas, packId, sceneId) {
+    stopAmbientCanvas();
+    if (!canvas) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const resize = () => {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(r.width * dpr));
+      canvas.height = Math.max(1, Math.round(r.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const mode =
+      packId === 'cosmic-explorers' ? 'stars' :
+      sceneId === 'winter-cabin' || sceneId === 'ice-age-tundra' ? 'snow' :
+      sceneId === 'summer-fireflies' || packId === 'world-folktales-theater' ? 'fireflies' :
+      'motes';
+
+    const count = mode === 'stars' ? 38 : mode === 'snow' ? 34 : 22;
+    const particles = Array.from({ length: count }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: mode === 'stars' ? 1.2 + Math.random() * 2.1 : mode === 'snow' ? 2 + Math.random() * 2.5 : 2 + Math.random() * 3.2,
+      vx: (Math.random() - 0.5) * (mode === 'snow' ? 0.0005 : 0.00035),
+      vy: mode === 'snow' ? 0.0007 + Math.random() * 0.0009 : (Math.random() - 0.5) * 0.0003,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    let last = performance.now();
+    const tick = (now) => {
+      if (!canvas.isConnected) {
+        stopAmbientCanvas();
+        return;
+      }
+      if (!document.hidden) {
+        const dt = Math.min(40, now - last);
+        last = now;
+        const w = canvas.getBoundingClientRect().width;
+        const h = canvas.getBoundingClientRect().height;
+        ctx.clearRect(0, 0, w, h);
+
+        for (const p of particles) {
+          p.phase += dt * 0.0022;
+          p.x = (p.x + p.vx * dt + 1) % 1;
+          p.y = (p.y + p.vy * dt + 1) % 1;
+          const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(p.phase));
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
+          if (mode === 'fireflies') {
+            ctx.fillStyle = `rgba(255, 226, 130, ${alpha.toFixed(3)})`;
+          } else if (mode === 'stars') {
+            ctx.fillStyle = `rgba(255, 250, 235, ${alpha.toFixed(3)})`;
+          } else if (mode === 'snow') {
+            ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.85).toFixed(3)})`;
+          } else {
+            ctx.fillStyle = `rgba(255, 248, 220, ${(alpha * 0.55).toFixed(3)})`;
+          }
+          ctx.fill();
+        }
+      }
+      ambientRaf = window.requestAnimationFrame(tick);
+    };
+    ambientRaf = window.requestAnimationFrame(tick);
+  }
+
+  function renderSceneArtMarkup(scene) {
+    const imgSrc = scene.image || `./art/${scene.id}.webp`;
+    return `<img class="ispy-stage-img" src="${imgSrc}" alt="${scene.title} hand-painted watercolor storybook illustration" loading="eager" decoding="async" /><canvas class="ispy-ambient-canvas" aria-hidden="true"></canvas>`;
   }
 
   function renderLauncher() {
@@ -333,25 +378,32 @@
       card.className = 'pack-card';
       card.dataset.packId = pack.id;
 
-      const top = document.createElement('div');
-      top.className = 'pack-card-top';
-      const emo = document.createElement('span');
-      emo.className = 'pack-emoji';
-      emo.textContent = pack.emoji;
+      const artWrap = document.createElement('div');
+      artWrap.className = 'pack-card-art-wrap';
+      const firstScene = pack.scenes[0];
+      const artImg = document.createElement('img');
+      artImg.className = 'pack-card-art';
+      artImg.src = (firstScene && firstScene.image) || `./art/${firstScene ? firstScene.id : pack.id}.webp`;
+      artImg.alt = `${pack.title} watercolor storybook artwork`;
+      artImg.loading = 'eager';
+      artImg.decoding = 'async';
       const badge = document.createElement('span');
-      badge.className = 'pack-badge';
+      badge.className = 'pack-card-art-badge';
       badge.textContent = stamps > 0 ? `⭐ ${stamps}/${pack.powers.length} Stamps` : pack.ageRange;
-      top.append(emo, badge);
+      artWrap.append(artImg, badge);
+
+      const body = document.createElement('div');
+      body.className = 'pack-card-body';
 
       const h3 = document.createElement('h3');
-      h3.textContent = pack.title;
+      h3.textContent = `${pack.emoji} ${pack.title}`;
       const desc = document.createElement('p');
       desc.textContent = pack.summary;
 
       const meta = document.createElement('div');
       meta.className = 'pack-meta';
       [
-        `🔍 ${pack.scenes.length} I Spy Scenes`,
+        `🔍 ${pack.scenes.length} Painted I Spy`,
         `⚡ ${pack.powers.length} Powers`,
         `🖨️ ${pack.printable.shortTitle}`,
       ].forEach((m) => {
@@ -376,7 +428,17 @@
       printBtn.addEventListener('click', () => openPack(pack.id, 'print'));
 
       actions.append(openBtn, printBtn);
-      card.append(top, h3, desc, meta, actions);
+      if (pack.id === 'cosmic-explorers') {
+        const gameLink = document.createElement('a');
+        gameLink.href = `./cosmic-game/?p1=${encodeURIComponent(state.p1)}&p2=${encodeURIComponent(state.p2)}`;
+        gameLink.className = 'btn-accent';
+        gameLink.style.cssText = 'display:inline-flex;align-items:center;min-height:44px;padding:0.45rem 0.9rem;border-radius:999px;text-decoration:none;font-weight:700;font-size:0.9rem;';
+        gameLink.textContent = '🎮 Play 2P Game';
+        actions.appendChild(gameLink);
+      }
+
+      body.append(h3, desc, meta, actions);
+      card.append(artWrap, body);
       grid.appendChild(card);
     });
   }
@@ -539,8 +601,10 @@
     stage.id = 'pack-ispy-stage';
     stage.setAttribute('role', 'button');
     stage.setAttribute('tabindex', '0');
-    stage.setAttribute('aria-label', `${scene.title} interactive Seek and Count scene`);
-    stage.innerHTML = renderSceneSvg(scene, pack);
+    stage.setAttribute('aria-label', `${scene.title} interactive Seek and Count storybook painting`);
+    stage.innerHTML = renderSceneArtMarkup(scene);
+    const ambientCanvas = stage.querySelector('.ispy-ambient-canvas');
+    window.requestAnimationFrame(() => startAmbientCanvas(ambientCanvas, pack.id, scene.id));
 
     const overlay = document.createElement('div');
     overlay.className = 'ispy-overlay';
@@ -583,7 +647,7 @@
       });
       window.setTimeout(() => rip.remove(), 520);
 
-      const hitRadius = rect.width < 540 ? 13.5 : 11.5;
+      const hitRadius = rect.width < 540 ? 16 : 14;
       const near = (t) => Math.hypot(xPct - t.cx, yPct - t.cy) <= hitRadius;
 
       const cur = getActiveTarget(pack, scene);
@@ -735,6 +799,14 @@
     const ch = pack.story.chapters[state.chapterIndex] || pack.story.chapters[0];
     const card = document.createElement('div');
     card.className = 'story-card';
+
+    const spreadScene = pack.scenes[state.chapterIndex % pack.scenes.length] || pack.scenes[0];
+    if (spreadScene) {
+      const spread = document.createElement('div');
+      spread.className = 'story-art-spread';
+      spread.innerHTML = `<img src="./art/${spreadScene.id}.webp" alt="${spreadScene.title} watercolor storybook illustration" />`;
+      card.appendChild(spread);
+    }
 
     const title = document.createElement('h3');
     title.style.margin = '0';
@@ -929,6 +1001,20 @@
 
     const panel = document.getElementById('ws-panel');
     panel.textContent = '';
+    if (pack.id === 'cosmic-explorers') {
+      const gameBanner = document.createElement('div');
+      gameBanner.className = 'ispy-prompt-bar no-print';
+      gameBanner.style.background = 'var(--astryx-accent-soft)';
+      gameBanner.style.borderColor = 'var(--astryx-accent)';
+      gameBanner.innerHTML = `
+        <div>
+          <strong style="color:var(--astryx-accent);">🎮 Full Playable 2P Co-Op Platformer Ready!</strong>
+          <div style="font-size:0.86rem;color:var(--astryx-text-muted);">Jump, glide, unlock Rover &amp; Space Power Discs, and rescue probes across Mars &amp; Saturn at 60Hz/120Hz!</div>
+        </div>
+        <a href="./cosmic-game/?p1=${encodeURIComponent(state.p1)}&p2=${encodeURIComponent(state.p2)}" class="btn-accent" style="display:inline-flex;align-items:center;min-height:44px;padding:0.45rem 0.95rem;border-radius:999px;text-decoration:none;font-weight:800;">🚀 Launch Cosmic Quest Game →</a>
+      `;
+      panel.appendChild(gameBanner);
+    }
     if (state.activeTab === 'ispy') renderISpyTab(panel, pack);
     else if (state.activeTab === 'powers') renderPowersTab(panel, pack);
     else if (state.activeTab === 'story') renderStoryTab(panel, pack);
