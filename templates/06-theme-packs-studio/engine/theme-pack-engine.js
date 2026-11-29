@@ -29,9 +29,71 @@
     foundByPackScene: {},
     stampsByPack: {},
     chapterIndex: 0,
+    coopTurnIndex: 0,
     breathActive: false,
     breathTimer: null,
   };
+
+  let toastTimer = null;
+
+  function showToast(message) {
+    const el = document.getElementById('studio-toast');
+    if (!el) return;
+    el.textContent = personal(message);
+    el.classList.add('visible');
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      el.classList.remove('visible');
+    }, 2400);
+  }
+
+  function advanceCoopTurn() {
+    if (state.playMode !== 'coop') return;
+    state.coopTurnIndex = (state.coopTurnIndex + 1) % 2;
+  }
+
+  function syncUrlState(push = false) {
+    try {
+      const url = new URL(window.location.href);
+      if (state.activePackId) {
+        url.searchParams.set('pack', state.activePackId);
+        url.searchParams.set('tab', state.activeTab);
+      } else {
+        url.searchParams.delete('pack');
+        url.searchParams.delete('tab');
+      }
+      url.searchParams.set('mode', state.playMode);
+      if (state.p1 && state.p1 !== 'Explorer 1') url.searchParams.set('p1', state.p1);
+      if (state.p2 && state.p2 !== 'Explorer 2') url.searchParams.set('p2', state.p2);
+      const snapshot = { pack: state.activePackId, tab: state.activeTab };
+      if (push) window.history.pushState(snapshot, '', url.toString());
+      else window.history.replaceState(snapshot, '', url.toString());
+    } catch {}
+  }
+
+  function updateStudioProgress() {
+    const packs = getPacks();
+    const totalPowers = packs.reduce((acc, p) => acc + p.powers.length, 0);
+    const earnedPowers = packs.reduce((acc, p) => acc + getStampList(p.id).length, 0);
+    const totalScenes = packs.reduce((acc, p) => acc + p.scenes.length, 0);
+    const doneScenes = packs.reduce((acc, p) => {
+      return acc + p.scenes.filter((sc) => {
+        const f = getFoundList(p.id, sc.id);
+        return sc.targets.every((t) => f.includes(t.id));
+      }).length;
+    }, 0);
+    const pct = totalPowers + totalScenes > 0
+      ? Math.round(((earnedPowers + doneScenes) / (totalPowers + totalScenes)) * 100)
+      : 0;
+    const txt = document.getElementById('studio-progress-text');
+    const badge = document.getElementById('studio-progress-pct');
+    const bar = document.getElementById('studio-progress-bar');
+    const fill = document.getElementById('studio-progress-fill');
+    if (txt) txt.textContent = `⭐ ${earnedPowers} / ${totalPowers} Powers • 🔍 ${doneScenes} / ${totalScenes} I Spy Scenes`;
+    if (badge) badge.textContent = `${pct}% Explored`;
+    if (bar) bar.setAttribute('aria-valuenow', String(pct));
+    if (fill) fill.style.width = `${pct}%`;
+  }
 
   function getPacks() {
     return Array.isArray(window.SOVEREIGN_THEME_PACKS) ? window.SOVEREIGN_THEME_PACKS : [];
@@ -244,6 +306,7 @@
     const workspace = document.getElementById('workspace-view');
     launcher.classList.remove('hidden');
     workspace.classList.add('hidden');
+    updateStudioProgress();
 
     const catRow = document.getElementById('category-tabs');
     catRow.textContent = '';
@@ -318,7 +381,7 @@
     });
   }
 
-  function openPack(packId, tab = 'ispy') {
+  function openPack(packId, tab = 'ispy', pushHistory = true) {
     const pack = getPacks().find((p) => p.id === packId);
     if (!pack) {
       renderLauncher();
@@ -336,8 +399,10 @@
     state.selectedTargetId = null;
     state.showHint = false;
     state.chapterIndex = 0;
+    syncUrlState(pushHistory);
     playTone(5);
     renderWorkspace();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function getActiveTarget(pack, scene) {
@@ -518,7 +583,7 @@
       });
       window.setTimeout(() => rip.remove(), 520);
 
-      const hitRadius = 11.5;
+      const hitRadius = rect.width < 540 ? 13.5 : 11.5;
       const near = (t) => Math.hypot(xPct - t.cx, yPct - t.cy) <= hitRadius;
 
       const cur = getActiveTarget(pack, scene);
@@ -527,10 +592,16 @@
         found.push(hit.id);
         state.showHint = false;
         if (state.selectedTargetId === hit.id) state.selectedTargetId = null;
+        advanceCoopTurn();
         saveState();
         const done = scene.targets.every((t) => found.includes(t.id));
-        if (done) playCelebrationChord();
-        else playTone(found.length + 3);
+        if (done) {
+          playCelebrationChord();
+          showToast(`🌟 Scene Complete! Every friend spotted in ${scene.title}!`);
+        } else {
+          playTone(found.length + 3);
+          showToast(`⭐ Spotted ${hit.icon} ${hit.label}!`);
+        }
         speak(done ? `Hooray ${personal('{CREW}')}! You spotted everyone in ${scene.title}!` : `Awesome! You spotted ${hit.label}! ${hit.fact || ''}`);
         renderWorkspace();
         return;
@@ -614,11 +685,19 @@
       btn.dataset.powerId = pw.id;
       btn.textContent = earned ? '⭐ Power Activated (Replay)' : '⚡ Activate Power';
       btn.addEventListener('click', () => {
-        if (!stamps.includes(pw.id)) {
+        const isNew = !stamps.includes(pw.id);
+        if (isNew) {
           stamps.push(pw.id);
           saveState();
         }
-        playTone(pw.tone || idx + 2, 0.35, pack.id === 'world-rhythms' ? 'triangle' : 'sine');
+        advanceCoopTurn();
+        if (isNew && stamps.length === pack.powers.length) {
+          playCelebrationChord();
+          showToast(`🏆 All ${pack.powers.length} Powers unlocked in ${pack.title}!`);
+        } else {
+          playTone(pw.tone || idx + 2, 0.35, pack.id === 'world-rhythms' ? 'triangle' : 'sine');
+          showToast(`⚡ ${pw.name} activated!`);
+        }
         speak(`${pw.name} activated! ${pw.fact}`);
         renderWorkspace();
       });
@@ -813,6 +892,16 @@
     document.getElementById('ws-title').textContent = `${pack.emoji} ${pack.title}`;
     document.getElementById('ws-subtitle').textContent = `${pack.ageRange} • ${pack.summary}`;
 
+    const turnBadge = document.getElementById('coop-turn-badge');
+    if (turnBadge) {
+      if (state.playMode === 'coop') {
+        turnBadge.classList.remove('hidden');
+        turnBadge.textContent = `🌟 Next Turn: ${state.coopTurnIndex === 0 ? state.p1 : state.p2}`;
+      } else {
+        turnBadge.classList.add('hidden');
+      }
+    }
+
     const modeTabs = document.getElementById('ws-mode-tabs');
     modeTabs.textContent = '';
     [
@@ -823,12 +912,15 @@
     ].forEach((tab) => {
       const b = document.createElement('button');
       b.type = 'button';
+      b.setAttribute('role', 'tab');
       b.dataset.wsTab = tab.id;
+      b.setAttribute('aria-selected', String(state.activeTab === tab.id));
       b.setAttribute('aria-pressed', String(state.activeTab === tab.id));
       b.textContent = tab.label;
       b.addEventListener('click', () => {
         stopSpeech();
         state.activeTab = tab.id;
+        syncUrlState(false);
         playTone(3);
         renderWorkspace();
       });
@@ -901,11 +993,64 @@
       window.speechSynthesis.onvoiceschanged = pickWarmVoice;
     }
 
+    document.getElementById('btn-share-pack')?.addEventListener('click', () => {
+      syncUrlState(false);
+      const link = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => {
+          playTone(5);
+          showToast('🔗 Direct link to this Theme Pack copied!');
+        }).catch(() => {
+          showToast('🔗 Link ready in your address bar!');
+        });
+      } else {
+        showToast('🔗 Link ready in your address bar!');
+      }
+    });
+
+    document.getElementById('btn-next-pack')?.addEventListener('click', () => {
+      const packs = getPacks();
+      const idx = packs.findIndex((p) => p.id === state.activePackId);
+      const next = packs[(idx + 1) % packs.length];
+      if (next) openPack(next.id, state.activeTab, true);
+    });
+
     document.getElementById('btn-back-launcher').addEventListener('click', () => {
       stopSpeech();
       state.activePackId = null;
+      syncUrlState(true);
       playTone(2);
       renderLauncher();
+    });
+
+    // Browser / Android Back button navigation
+    window.addEventListener('popstate', () => {
+      stopSpeech();
+      const params = new URLSearchParams(window.location.search);
+      const pid = params.get('pack');
+      const tab = params.get('tab') || 'ispy';
+      if (pid) {
+        openPack(pid, tab, false);
+      } else {
+        state.activePackId = null;
+        renderLauncher();
+      }
+    });
+
+    // Keyboard shortcuts: Escape returns to launcher; ArrowLeft/ArrowRight navigates scenes or chapters
+    window.addEventListener('keydown', (ev) => {
+      if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
+      if (ev.key === 'Escape' && state.activePackId) {
+        ev.preventDefault();
+        document.getElementById('btn-back-launcher')?.click();
+      } else if (state.activePackId && state.activeTab === 'story' && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) {
+        const pack = getPacks().find((p) => p.id === state.activePackId);
+        if (!pack) return;
+        ev.preventDefault();
+        const delta = ev.key === 'ArrowRight' ? 1 : -1;
+        state.chapterIndex = (state.chapterIndex + delta + pack.story.chapters.length) % pack.story.chapters.length;
+        renderWorkspace();
+      }
     });
   }
 

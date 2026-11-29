@@ -33,6 +33,15 @@
     </section>
 
     <section id="launcher-view" aria-label="Theme Pack Catalog">
+      <div id="studio-progress-strip" class="progress-strip no-print" aria-live="polite">
+        <div class="progress-strip-top">
+          <strong id="studio-progress-text">⭐ 0 / 44 Powers • 🔍 0 / 16 I Spy Scenes</strong>
+          <span id="studio-progress-pct" class="pack-badge">0% Explored</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="studio-progress-bar">
+          <div class="progress-fill" id="studio-progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
       <div id="category-tabs" class="pill-row" role="group" aria-label="Filter Theme Packs by Category"></div>
       <div id="pack-grid" class="pack-grid"></div>
     </section>
@@ -40,16 +49,23 @@
     <section id="workspace-view" class="hidden" aria-label="Active Theme Pack Workspace">
       <div class="workspace-head no-print">
         <div>
-          <h2 id="ws-title" class="workspace-title">Theme Pack</h2>
+          <h2 id="ws-title" class="workspace-title" tabindex="-1">Theme Pack</h2>
           <p id="ws-subtitle" class="studio-subtitle"></p>
         </div>
-        <button type="button" id="btn-back-launcher">⬅ All 11 Theme Packs</button>
+        <div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;">
+          <span id="coop-turn-badge" class="pack-badge hidden" aria-live="polite"></span>
+          <button type="button" id="btn-share-pack" class="btn-soft" title="Copy direct link to this Theme Pack">🔗 Share Pack</button>
+          <button type="button" id="btn-next-pack" title="Jump to the next Theme Pack">➡ Next Pack</button>
+          <button type="button" id="btn-back-launcher">⬅ All 11 Packs</button>
+        </div>
       </div>
 
-      <div id="ws-mode-tabs" class="pill-row no-print" role="group" aria-label="Theme Pack Activities"></div>
+      <div id="ws-mode-tabs" class="pill-row no-print" role="tablist" aria-label="Theme Pack Activities"></div>
       <div id="ws-panel" class="workspace-panel"></div>
     </section>
   </main>
+
+  <div id="studio-toast" class="studio-toast no-print" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <script>window.SOVEREIGN_THEME_PACKS = [];</script>
   <script src="./packs/packs-early-childhood.js"></script>
