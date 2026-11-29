@@ -104,9 +104,9 @@
       "goal": { "x": 2790, "y": 230 }, "spawn": { "x": 80, "y": 350 }
     },
     {
-      "id": 3, "season": 2, "biomeKey": "canyon", "shortName": "Canyon",
-      "name": "Canyon & Reef Cavern", "subtitle": "Outsmart Robo-Drones & Rescue Baby Lemur",
-      "rescueName": "Baby Ring-Tailed Lemur", "rescueEmoji": "🐒",
+      "id": 3, "season": 2, "biomeKey": "canyon", "shortName": "Valles Marineris",
+      "name": "Mars Grand Canyon", "subtitle": "Reboot Space Drones & Rescue Orbit Relay",
+      "rescueName": "Mars Orbit Relay", "rescueEmoji": "📡",
       "skyTop": "#EA580C", "skyBot": "#FDE68A", "groundCol": "#9A3412", "grassCol": "#16A34A",
       "worldW": 2900,
       "platforms": [
@@ -134,9 +134,9 @@
       "goal": { "x": 2700, "y": 280 }, "spawn": { "x": 80, "y": 350 }
     },
     {
-      "id": 4, "season": 2, "biomeKey": "dino", "shortName": "Dino Valley",
-      "name": "Prehistoric Dino Valley", "subtitle": "Time-Jump: Rescue Baby Triceratops!",
-      "rescueName": "Baby Triceratops", "rescueEmoji": "🦕",
+      "id": 4, "season": 2, "biomeKey": "dino", "shortName": "Asteroid Belt",
+      "name": "Asteroid Belt Outpost", "subtitle": "Drill Space Rocks & Rescue Sample Pod!",
+      "rescueName": "Asteroid Sample Pod", "rescueEmoji": "☄️",
       "skyTop": "#7C2D12", "skyBot": "#FDBA74", "groundCol": "#713F12", "grassCol": "#15803D",
       "worldW": 3100,
       "platforms": [
@@ -167,9 +167,9 @@
       "goal": { "x": 2900, "y": 310 }, "spawn": { "x": 80, "y": 350 }
     },
     {
-      "id": 5, "season": 3, "biomeKey": "arctic", "shortName": "Arctic Ice",
-      "name": "Arctic Ice Shelf", "subtitle": "Season 3: Rescue the Baby Polar Bear!",
-      "rescueName": "Baby Polar Bear", "rescueEmoji": "🐻‍❄️",
+      "id": 5, "season": 3, "biomeKey": "arctic", "shortName": "Europa Ice",
+      "name": "Europa Ice Crust", "subtitle": "Season 3: Rescue the Ice-Submarine Probe!",
+      "rescueName": "Europa Ice-Sub Probe", "rescueEmoji": "🧊",
       "skyTop": "#0369A1", "skyBot": "#E0F2FE", "groundCol": "#0284C7", "grassCol": "#F8FAFC",
       "worldW": 3000,
       "platforms": [
@@ -194,9 +194,9 @@
       "goal": { "x": 2780, "y": 300 }, "spawn": { "x": 80, "y": 340 }
     },
     {
-      "id": 6, "season": 3, "biomeKey": "amazon", "shortName": "Amazon",
-      "name": "Amazon Rain-Canopy", "subtitle": "Season 3: Rescue the Baby Jaguar Cub!",
-      "rescueName": "Baby Jaguar Cub", "rescueEmoji": "🐆",
+      "id": 6, "season": 3, "biomeKey": "amazon", "shortName": "Titan Dunes",
+      "name": "Titan Methane Lakes", "subtitle": "Season 3: Rescue the Dragonfly Rotorcraft!",
+      "rescueName": "Dragonfly Rotorcraft", "rescueEmoji": "🚁",
       "skyTop": "#065F46", "skyBot": "#A7F3D0", "groundCol": "#78350F", "grassCol": "#16A34A",
       "worldW": 3100,
       "platforms": [
@@ -223,9 +223,9 @@
       "goal": { "x": 2880, "y": 210 }, "spawn": { "x": 80, "y": 350 }
     },
     {
-      "id": 7, "season": 3, "biomeKey": "deepsea", "shortName": "Deep Sea",
-      "name": "Midnight Reef Trench", "subtitle": "Season 3 Finale: Rescue the Dumbo Octopus!",
-      "rescueName": "Glowing Dumbo Octopus", "rescueEmoji": "🐙",
+      "id": 7, "season": 3, "biomeKey": "deepsea", "shortName": "Kuiper Belt",
+      "name": "Deep Space Kuiper Edge", "subtitle": "Season 3 Finale: Rescue New Horizons Probe!",
+      "rescueName": "New Horizons Probe", "rescueEmoji": "🛰️",
       "skyTop": "#0F172A", "skyBot": "#1E3A8A", "groundCol": "#1E293B", "grassCol": "#06B6D4",
       "worldW": 3200,
       "platforms": [

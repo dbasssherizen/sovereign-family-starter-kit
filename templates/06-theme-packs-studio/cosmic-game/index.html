@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="color-scheme" content="light" />
-  <title>Wild Bass Brothers: Creature Power!</title>
+  <title>Cosmic Explorers: Rover &amp; Planet Quest!</title>
   <style>
     :root {
       --astryx-surface: #FAF8F4;
@@ -232,27 +232,27 @@
         <button class="hud-btn icon-only" id="menuBtn" type="button" title="Missions">☰</button>
         <button class="hud-btn" id="brotherPill" type="button" title="Tap to swap Baldwin & Ailey">🔵 Baldwin</button>
       </div>
-      <div class="hud-pill" id="missionPill">Savanna</div>
+      <div class="hud-pill" id="missionPill">Mars Crater</div>
       <div class="hud-group">
         <button class="hud-btn" id="coopBtn" type="button" title="Toggle 1P or 2P Co-Op">1P</button>
-        <button class="hud-btn icon-only" id="journalBtn" type="button" title="Creature Power Journal">📓</button>
+        <button class="hud-btn icon-only" id="journalBtn" type="button" title="Spacecraft Power Journal">📓</button>
         <button class="hud-btn icon-only" id="muteBtn" type="button" title="Mute / Unmute">🔊</button>
       </div>
     </div>
 
-    <div id="powerBanner">⚡ ACTIVATE CREATURE POWER!</div>
+    <div id="powerBanner">🚀 ACTIVATE SPACECRAFT POWER!</div>
 
     <div class="hud-bottom">
       <div class="belt-row">
-        <div class="power-belt" aria-label="Creature Power Belt">
-          <button class="disc-btn locked" data-power="cheetah" title="1: Cheetah Dash">🐆</button>
-          <button class="disc-btn locked" data-power="falcon" title="2: Peregrine Falcon Fly">🦅</button>
-          <button class="disc-btn locked" data-power="octopus" title="3: Octopus Swim & Squeeze">🐙</button>
-          <button class="disc-btn locked" data-power="beaver" title="4: Beaver Bridge Builder">🦫</button>
-          <button class="disc-btn locked" data-power="gecko" title="5: Gecko Wall Climb">🦎</button>
-          <button class="disc-btn locked" data-power="eel" title="6: Electric Eel Bio-Zap">⚡</button>
-          <button class="disc-btn locked" data-power="kangaroo" title="7: Red Kangaroo Mega-Leap">🦘</button>
-          <button class="disc-btn locked" data-power="trex" title="8: T-Rex Dino Stomp">🦖</button>
+        <div class="power-belt" aria-label="Spacecraft Power Belt">
+          <button class="disc-btn locked" data-power="cheetah" title="1: Ion Thruster Boost">🚀</button>
+          <button class="disc-btn locked" data-power="falcon" title="2: Ingenuity Mars Rotor">🚁</button>
+          <button class="disc-btn locked" data-power="octopus" title="3: Micro-Drone Probe">🛸</button>
+          <button class="disc-btn locked" data-power="beaver" title="4: Rover Deploy-Ramp">🤖</button>
+          <button class="disc-btn locked" data-power="gecko" title="5: Mag-Grip Space Boots">🧲</button>
+          <button class="disc-btn locked" data-power="eel" title="6: Voyager Solar Pulse">🛰️</button>
+          <button class="disc-btn locked" data-power="kangaroo" title="7: Lunar Low-G Hop">🌕</button>
+          <button class="disc-btn locked" data-power="trex" title="8: Meteor Seismic Drill">☄️</button>
         </div>
       </div>
 
@@ -282,9 +282,9 @@
     <!-- Title / Mission Select Overlay -->
     <div class="overlay" id="titleOverlay">
       <div class="card">
-        <img class="hero-img" src="./hero_banner.jpg" alt="Creature Power Wildlife Adventure" onerror="this.style.display='none'" />
-        <h1 id="gameTitleHeading">🐾 Wild Bass Brothers: Creature Power!</h1>
-        <p id="gameTagline">Join <strong>Baldwin</strong> (Cobalt Vest) &amp; <strong>Ailey</strong> (Emerald Vest) on wildlife rescue missions! Scan creatures to unlock real-science <strong>Creature Power Discs</strong>, earn 3-Star Passport Mastery, and unlock Season 3 Extreme Frontiers.</p>
+        <img class="hero-img" src="./hero_banner.jpg" alt="Cosmic Explorers Mars & Saturn Adventure" onerror="this.style.display='none'" />
+        <h1 id="gameTitleHeading">🚀 Cosmic Explorers: Rover &amp; Planet Quest!</h1>
+        <p id="gameTagline">Team up across Mars, Saturn's Icy Rings, Moon Craters &amp; Deep Space! Collect <strong>Spacecraft &amp; Rover Power Discs</strong>, rescue friendly science probes, and earn 3-Star Mission Mastery.</p>
         <div id="passportSummaryBar" style="background:#EBF3EE;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:700;color:#2D5A3D;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
           <span id="starsSummary">⭐ 0 / 24 Stars</span>
           <span id="seasonSummary">Season 3 Backlog: Complete 3 missions to unlock!</span>
@@ -360,61 +360,61 @@
         } catch (e) {}
       }
 
-      // --- 8 Creature Power Definitions (Episode 1 + Episode 2) ---
+      // --- 8 Authentic Space & Aerospace Power Definitions ---
       const POWERS = {
         cheetah: {
-          id: 'cheetah', name: 'Cheetah Power', emoji: '🐆', color: '#F59E0B',
-          verb: 'Super Sprint & Log Smash (Press DASH)',
-          fact: 'Cheetahs accelerate from 0 to 60 miles per hour in just 3 seconds! Their claws grip dirt like soccer cleats.'
+          id: 'cheetah', name: 'Ion Thruster Boost', emoji: '🚀', color: '#F59E0B',
+          verb: 'Hyper-Boost & Asteroid Smash (Press BOOST)',
+          fact: 'Ion thrusters accelerate spacecraft gently to blazing interplanetary speeds using charged xenon gas!'
         },
         falcon: {
-          id: 'falcon', name: 'Peregrine Falcon Power', emoji: '🦅', color: '#38BDF8',
-          verb: 'Tap FLY to flap upward, hold to soar!',
-          fact: 'The Peregrine Falcon is the fastest animal on Earth, reaching over 200 miles per hour in a dive!'
+          id: 'falcon', name: 'Ingenuity Mars Rotor', emoji: '🚁', color: '#38BDF8',
+          verb: 'Tap FLY to hover upward, hold to soar!',
+          fact: 'NASA’s Ingenuity helicopter spins twin carbon-fiber rotors 2,500 times per minute to fly in thin Martian air!'
         },
         octopus: {
-          id: 'octopus', name: 'Giant Pacific Octopus', emoji: '🐙', color: '#F97316',
-          verb: 'Tunnel Squeeze & Turbo Swim Jet',
-          fact: 'Octopuses have 3 hearts, 9 brains, and zero bones, so they can squeeze through tiny rocky caves!'
+          id: 'octopus', name: 'Micro-Drone Probe', emoji: '🛸', color: '#F97316',
+          verb: 'Lava-Tube Squeeze & Zero-G Glide',
+          fact: 'Compact micro-probes fold their solar wings to glide cleanly through narrow lunar lava tubes and icy geysers!'
         },
         beaver: {
-          id: 'beaver', name: 'Beaver Engineer Power', emoji: '🦫', color: '#A16207',
-          verb: 'Build Sturdy Log Bridges (Press BRIDGE)',
-          fact: 'Beavers are master ecosystem engineers whose dams create rich wetland habitats for hundreds of species!'
+          id: 'beaver', name: 'Rover Deploy-Ramp', emoji: '🤖', color: '#A16207',
+          verb: 'Deploy Titanium Crater Bridges (Press BRIDGE)',
+          fact: 'Planetary rovers carry deployable lightweight titanium ramps and robotic arms to cross deep craters safely!'
         },
         gecko: {
-          id: 'gecko', name: 'Gecko Wall-Climb Power', emoji: '🦎', color: '#16A34A',
-          verb: 'Stick & Climb Straight Up Any Cliff Wall!',
-          fact: 'Geckos have millions of microscopic toe hairs called setae that let them climb smooth stone and glass!'
+          id: 'gecko', name: 'Mag-Grip Space Boots', emoji: '🧲', color: '#16A34A',
+          verb: 'Lock & Climb Straight Up Metallic Cliffs & Hulls!',
+          fact: 'Magnetic astronaut boots anchor safely onto spacecraft hulls and iron-rich asteroids in microgravity!'
         },
         eel: {
-          id: 'eel', name: 'Electric Eel Power', emoji: '⚡', color: '#EAB308',
-          verb: 'Bio-Zap Robo-Drones & Electric Gates (Press ZAP)',
-          fact: 'Electric eels generate up to 860 volts of electricity using specialized cells called electrocytes!'
+          id: 'eel', name: 'Voyager Solar Pulse', emoji: '🛰️', color: '#EAB308',
+          verb: 'Reboot Sleepy Space Drones & Relays (Press PULSE)',
+          fact: 'Voyager 1 beams radio pulses across 15 billion miles of interstellar space using just 20 watts of power!'
         },
         kangaroo: {
-          id: 'kangaroo', name: 'Red Kangaroo Power', emoji: '🦘', color: '#DC2626',
-          verb: 'Mega-Spring Super-Leap up to Sky Cliffs!',
-          fact: 'Red kangaroos have giant elastic Achilles tendons that work like pogo sticks — jumping up to 25 feet in a single bound!'
+          id: 'kangaroo', name: 'Lunar Low-G Hop', emoji: '🌕', color: '#DC2626',
+          verb: 'Low-Gravity Super-Bound up to High Crater Rims!',
+          fact: 'Because the Moon has 1/6th of Earth’s gravity, a gentle astronaut hop lifts you six times higher!'
         },
         trex: {
-          id: 'trex', name: 'T-Rex Dino Power', emoji: '🦖', color: '#7C3AED',
-          verb: 'Seismic Dino Stomp smashes boulders & drones (Press STOMP)',
-          fact: 'Tyrannosaurus rex had the strongest bite force of any land animal ever — over 12,800 pounds!'
+          id: 'trex', name: 'Meteor Seismic Drill', emoji: '☄️', color: '#7C3AED',
+          verb: 'Seismic Core Drill smashes space boulders (Press DRILL)',
+          fact: 'NASA’s InSight lander listened to real Marsquakes to map Mars’s rocky crust, mantle, and liquid core!'
         }
       };
 
-      // --- Brand Configuration & Dynamic Content Pack Loader (Family Edition vs. Shareable Template) ---
+      // --- Brand Configuration & Dynamic Content Pack Loader ---
       let BRAND = {
-        gameTitle: 'Wild Bass Brothers: Creature Power!',
-        teamName: 'Wild Bass Brothers',
-        hero1Name: 'Baldwin',
-        hero2Name: 'Ailey',
-        allowNameCustomization: false,
+        gameTitle: 'Cosmic Explorers: Rover & Planet Quest!',
+        teamName: 'Cosmic Explorers',
+        hero1Name: 'Explorer 1',
+        hero2Name: 'Explorer 2',
+        allowNameCustomization: true,
         enableTailnetSync: false,
         tagline: ''
       };
-      const NAME_KEY = 'creature_power_custom_names_v1';
+      const NAME_KEY = 'cosmic_explorers_custom_names_v1';
       function applyBrandUI() {
         document.title = BRAND.gameTitle;
         const h = document.getElementById('gameTitleHeading');
@@ -456,8 +456,8 @@
         {
           id: 0,
           name: 'Savanna Sunburst',
-          subtitle: 'Rescue the Lost Cheetah Cub',
-          rescueName: 'Baby Cheetah Cub',
+          subtitle: 'Rescue the Lost Scout Helicopter',
+          rescueName: 'Ingenuity Scout Heli',
           rescueEmoji: '🐆',
           skyTop: '#38BDF8', skyBot: '#FEF3C7', groundCol: '#D97706', grassCol: '#65A30D',
           worldW: 2600,
@@ -713,7 +713,7 @@
           speak(`Activate ${pw.name}!`);
           spawnParticles(player.x + player.w / 2, player.y + player.h / 2, pw.color, 22);
         } else {
-          showBanner('Creature Power Suit Deactivated', '#475569');
+          showBanner('Spacecraft Power Suit Standby', '#475569');
         }
         updateBeltUI();
       }
@@ -748,7 +748,7 @@
           else jBtn.textContent = 'JUMP';
         }
         if (aBtn) {
-          const map = { cheetah: 'DASH', falcon: 'SOAR', octopus: 'JET', beaver: 'BRIDGE', gecko: 'CLING', eel: 'ZAP', kangaroo: 'BOUNCE', trex: 'STOMP' };
+          const map = { cheetah: 'BOOST', falcon: 'SOAR', octopus: 'GLIDE', beaver: 'BRIDGE', gecko: 'MAG-GRIP', eel: 'PULSE', kangaroo: 'HOP', trex: 'DRILL' };
           aBtn.textContent = map[activePower] || 'POWER';
         }
       }
@@ -756,7 +756,7 @@
       function triggerAction() {
         if (paused || player.actionCd > 0) return;
         if (!activePower) {
-          showBanner('Tap a Creature Power Disc below first!', '#D97706');
+          showBanner('Tap a Spacecraft Power Disc below first!', '#D97706');
           return;
         }
         if (activePower === 'cheetah') {
@@ -784,7 +784,7 @@
           player.actionCd = 30;
           sfx.wood();
           spawnParticles(bx + 65, by, '#A16207', 18);
-          showBanner('🦫 Beaver Log Bridge Built!', '#A16207');
+          showBanner('🤖 Rover Titanium Ramp Deployed!', '#A16207');
         } else if (activePower === 'gecko') {
           player.vy = -8.5;
           player.actionCd = 22;
@@ -802,14 +802,14 @@
               spawnParticles(dr.x, dr.y, '#38BDF8', 24);
             }
           });
-          showBanner(zapped > 0 ? '⚡ Bio-Zap! Robo-Drone Powered Down!' : '⚡ Electric Eel Bio-Zap!', '#EAB308');
+          showBanner(zapped > 0 ? '🛰️ Solar Pulse! Space Drone Rebooted!' : '🛰️ Voyager Solar Pulse!', '#EAB308');
         } else if (activePower === 'kangaroo') {
           player.vy = -16.2;
           player.onGround = false;
           player.actionCd = 36;
           sfx.jump();
           spawnParticles(player.x + 17, player.y + 46, '#DC2626', 20);
-          showBanner('🦘 Mega-Spring Super-Leap!', '#DC2626');
+          showBanner('🌕 Lunar Low-G Super-Hop!', '#DC2626');
         } else if (activePower === 'trex') {
           player.actionCd = 34;
           sfx.smash();
