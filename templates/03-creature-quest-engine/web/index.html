@@ -80,13 +80,27 @@
     }
     #powerBanner.show { opacity: 1; transform: translateX(-50%) scale(1); }
 
-    /* Bottom Control Deck — Symmetrical Ergonomic Gamepad Dock */
+    /* Bottom Control Deck — Transparent Overlays, Single-Row Landscape Ergonomics */
     .hud-bottom {
       position: absolute; bottom: 0; left: 0; right: 0;
-      padding: 8px 14px calc(env(safe-area-inset-bottom, 0px) + 12px);
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.78) 20%, rgba(15, 23, 42, 0.96) 100%);
-      display: flex; flex-direction: column; gap: 10px;
+      padding: 6px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
+      background: transparent;
+      display: flex; flex-direction: column; gap: 8px;
       pointer-events: none; z-index: 20;
+    }
+    @media (max-height: 520px) {
+      .hud-bottom { padding: 4px 10px calc(env(safe-area-inset-bottom, 0px) + 6px); gap: 0; }
+      .belt-row {
+        position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+        transform: translateX(-50%); z-index: 22;
+      }
+      .thumb-row { max-width: 100%; }
+      .ctrl-btn { width: 44px; height: 44px; font-size: 16px; }
+      .ctrl-btn.climb, .ctrl-btn.dodge { width: 38px; height: 38px; font-size: 10px; }
+      .ctrl-btn.action { width: 46px; height: 46px; font-size: 10px; }
+      .ctrl-btn.jump { width: 54px; height: 54px; font-size: 12px; }
+      .power-belt { padding: 4px 7px; gap: 4px; }
+      .disc-btn { width: 30px; height: 30px; font-size: 14px; }
     }
     .belt-row {
       display: flex; justify-content: center; align-items: center;
@@ -1344,9 +1358,11 @@
         const m = curMission || MISSIONS[0];
         const bKey = BIOME_KEYS[m.id] || 'savanna';
         const bgImg = ensureBiomeLoaded(bKey);
-        // Reserve clean space for bottom control dock so ground & characters sit ABOVE all buttons!
-        const dockReserve = w < 640 ? 186 : 162;
-        const playH = Math.max(260, h - dockReserve);
+        // Measure real bottom control dock height (compact in landscape so savanna & heroes stay bright and visible!)
+        const isLandscapeShort = h <= 520;
+        const dockEl = document.querySelector('.hud-bottom');
+        const dockReserve = isLandscapeShort ? 74 : (dockEl ? Math.ceil(dockEl.getBoundingClientRect().height) + 14 : (w < 640 ? 220 : 168));
+        const playH = Math.max(210, h - dockReserve);
 
         // 1. High-Res Painted Parallax Backdrop (framed to the playfield above the dock)
         if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
@@ -1369,9 +1385,19 @@
           ctx.fillRect(0, 0, w, h);
         }
 
-        const scale = Math.min(1.12, Math.max(0.68, playH / 460));
-        // Anchor ground (world y=420) right above the bottom control dock!
-        const yOff = playH - 430 * scale;
+        const scale = Math.min(1.12, Math.max(0.58, playH / 440));
+        // Anchor ground cleanly above the bottom dock & smoothly track vertically in trenches!
+        const baseYOff = playH - 430 * scale;
+        const playerFootScreenY = baseYOff + (py + player.h) * scale;
+        const playerHeadScreenY = baseYOff + (py - 28) * scale;
+        let targetYOff = baseYOff;
+        if (playerFootScreenY > playH - 18) {
+          targetYOff -= (playerFootScreenY - (playH - 18));
+        } else if (playerHeadScreenY < 58) {
+          targetYOff += (58 - playerHeadScreenY);
+        }
+        cam.y = (typeof cam.y === 'number') ? (cam.y + (targetYOff - cam.y) * 0.18) : targetYOff;
+        const yOff = cam.y;
 
         ctx.save();
         ctx.translate(0, yOff);
