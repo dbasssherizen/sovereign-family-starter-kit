@@ -125,31 +125,31 @@
   let hubCustomPacks = [];
 
   const BILINGUAL_WORDS = {
-    octopus: { es: 'El Pulpo', fr: 'Le Poulpe' },
-    turtle: { es: 'La Tortuga', fr: 'La Tortue' },
-    whale: { es: 'La Ballena', fr: 'La Baleine' },
-    dolphin: { es: 'El Delfín', fr: 'Le Dauphin' },
-    jellyfish: { es: 'La Medusa', fr: 'La Méduse' },
-    shark: { es: 'El Tiburón', fr: 'Le Requin' },
-    crab: { es: 'El Cangrejo', fr: 'Le Crabe' },
-    starfish: { es: 'La Estrella de Mar', fr: 'L’Étoile de Mer' },
-    owl: { es: 'El Búho', fr: 'Le Hibou' },
-    monarch: { es: 'La Mariposa Monarca', fr: 'Le Monarque' },
-    butterfly: { es: 'La Mariposa', fr: 'Le Papillon' },
-    fox: { es: 'El Zorro', fr: 'Le Renard' },
-    bear: { es: 'El Oso', fr: 'L’Ours' },
-    rocket: { es: 'El Cohete', fr: 'La Fusée' },
-    rover: { es: 'El Explorador', fr: 'Le Rover' },
-    saturn: { es: 'Saturno', fr: 'Saturne' },
-    mars: { es: 'Marte', fr: 'Mars' },
-    bridge: { es: 'El Puente', fr: 'Le Pont' },
-    bee: { es: 'La Abeja', fr: 'L’Abeille' },
-    flower: { es: 'La Flor', fr: 'La Fleur' },
-    firefly: { es: 'La Luciérnaga', fr: 'La Luciole' },
-    cabin: { es: 'La Cabaña', fr: 'Le Chalet' },
-    train: { es: 'El Tren', fr: 'Le Train' },
-    cloud: { es: 'La Nube', fr: 'Le Nuage' },
-    dino: { es: 'El Dinosaurio', fr: 'Le Dinosaure' },
+    octopus: { es: 'El Pulpo', zh: '章鱼 (Zhāngyú)', pt: 'O Polvo' },
+    turtle: { es: 'La Tortuga', zh: '海龟 (Hǎiguī)', pt: 'A Tartaruga' },
+    whale: { es: 'La Ballena', zh: '鲸鱼 (Jīngyú)', pt: 'A Baleia' },
+    dolphin: { es: 'El Delfín', zh: '海豚 (Hǎitún)', pt: 'O Golfinho' },
+    jellyfish: { es: 'La Medusa', zh: '水母 (Shuǐmǔ)', pt: 'A Água-Viva' },
+    shark: { es: 'El Tiburón', zh: '鲨鱼 (Shāyú)', pt: 'O Tubarão' },
+    crab: { es: 'El Cangrejo', zh: '螃蟹 (Pángxiè)', pt: 'O Caranguejo' },
+    starfish: { es: 'La Estrella de Mar', zh: '海星 (Hǎixīng)', pt: 'A Estrela-do-Mar' },
+    owl: { es: 'El Búho', zh: '猫头鹰 (Māotóuyīng)', pt: 'A Coruja' },
+    monarch: { es: 'La Mariposa Monarca', zh: '帝王蝶 (Dìwángdié)', pt: 'Borboleta-Monarca' },
+    butterfly: { es: 'La Mariposa', zh: '蝴蝶 (Húdié)', pt: 'A Borboleta' },
+    fox: { es: 'El Zorro', zh: '狐狸 (Húli)', pt: 'A Raposa' },
+    bear: { es: 'El Oso', zh: '熊 (Xióng)', pt: 'O Urso' },
+    rocket: { es: 'El Cohete', zh: '火箭 (Huǒjiàn)', pt: 'O Foguete' },
+    rover: { es: 'El Explorador', zh: '探测车 (Tàncèchē)', pt: 'O Explorador' },
+    saturn: { es: 'Saturno', zh: '土星 (Tǔxīng)', pt: 'Saturno' },
+    mars: { es: 'Marte', zh: '火星 (Huǒxīng)', pt: 'Marte' },
+    bridge: { es: 'El Puente', zh: '桥 (Qiáo)', pt: 'A Ponte' },
+    bee: { es: 'La Abeja', zh: '蜜蜂 (Mìfēng)', pt: 'A Abelha' },
+    flower: { es: 'La Flor', zh: '花 (Huā)', pt: 'A Flor' },
+    firefly: { es: 'La Luciérnaga', zh: '萤火虫 (Yínghuǒchóng)', pt: 'O Vaga-Lume' },
+    cabin: { es: 'La Cabaña', zh: '小木屋 (Xiǎomùwū)', pt: 'A Cabana' },
+    train: { es: 'El Tren', zh: '火车 (Huǒchē)', pt: 'O Trem' },
+    cloud: { es: 'La Nube', zh: '云 (Yún)', pt: 'A Nuvem' },
+    dino: { es: 'El Dinosaurio', zh: '恐龙 (Kǒnglóng)', pt: 'O Dinossauro' },
   };
 
   function bilingualLabel(text) {
@@ -1299,8 +1299,15 @@
 
     const langBtn = document.getElementById('btn-lang-toggle');
     if (langBtn) {
-      const ORDER = ['en', 'es', 'fr'];
-      const LABELS = { en: '🌐 EN', es: '🌐 ES', fr: '🌐 FR' };
+      const ORDER = ['en', 'es', 'zh', 'pt'];
+      const LABELS = { en: '🌐 EN', es: '🌐 ES', zh: '🌐 中文', pt: '🌐 PT' };
+      const TOASTS = {
+        en: '🌐 Language: English',
+        es: '🌐 Modo Bilingüe: Español activado',
+        zh: '🌐 双语模式：中文 (Mandarin) 已开启',
+        pt: '🌐 Modo Bilíngue: Português ativado',
+      };
+      if (!ORDER.includes(state.lang)) state.lang = 'en';
       const syncLang = () => {
         langBtn.textContent = LABELS[state.lang] || '🌐 EN';
         langBtn.setAttribute('aria-pressed', String(state.lang !== 'en'));
@@ -1311,7 +1318,7 @@
         try { window.localStorage.setItem('sovereign_lang_v1', state.lang); } catch {}
         syncLang();
         playTone(5);
-        showToast(state.lang === 'es' ? '🌐 Modo Bilingüe: Español activado' : state.lang === 'fr' ? '🌐 Mode Bilingue : Français activé' : '🌐 Language: English');
+        showToast(TOASTS[state.lang]);
         if (state.activePackId) renderWorkspace();
         else renderLauncher();
       });

@@ -71,13 +71,14 @@
     <header>
       <div>
         <h1>🎮 Sovereign Learning Arcade</h1>
-        <div style="font-size:0.86rem;color:var(--muted);">6 Calm Offline Mini-Games • Bilingual EN/ES/FR • Storybook Creator • Zero-Egress</div>
+        <div style="font-size:0.86rem;color:var(--muted);">6 Calm Offline Mini-Games • EN / Español / 中文 / Português • Storybook Creator</div>
       </div>
       <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
-        <div class="lang-group" role="group" aria-label="Bilingual Immersion Language">
+        <div class="lang-group" role="group" aria-label="Multilingual Immersion Language">
           <button type="button" data-lang="en" aria-pressed="true">🌐 EN</button>
           <button type="button" data-lang="es" aria-pressed="false">ES</button>
-          <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+          <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+          <button type="button" data-lang="pt" aria-pressed="false">PT</button>
         </div>
         <span id="star-counter" style="display:inline-flex;align-items:center;padding:0.35rem 0.8rem;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:800;">⭐ 0 Stars</span>
         <a href="../index.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0.4rem 0.85rem;border-radius:999px;border:1.5px solid var(--border);text-decoration:none;font-weight:700;color:var(--text);">⬅ 12 Theme Packs</a>
@@ -103,8 +104,9 @@
       let stars = parseInt(localStorage.getItem('arcade_stars_v1') || '0', 10) || 0;
       let activeGame = 'memory';
       let lang = localStorage.getItem('sovereign_lang_v1') || 'en';
-      const LANG_BCP47 = { en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
-      const LANG_NAMES = { en: 'English', es: 'Español', fr: 'Français' };
+      if (!['en', 'es', 'zh', 'pt'].includes(lang)) lang = 'en';
+      const LANG_BCP47 = { en: 'en-US', es: 'es-ES', zh: 'zh-CN', pt: 'pt-BR' };
+      const LANG_NAMES = { en: 'English', es: 'Español', zh: '中文', pt: 'Português' };
 
       function chime(i = 3, dur = 0.35) {
         try {
@@ -149,16 +151,16 @@
         } catch {}
       }
 
-      // GAME 1: SOUND & ANIMAL MEMORY MATCH (BILINGUAL EN/ES/FR)
+      // GAME 1: SOUND & ANIMAL MEMORY MATCH (EN / ES / MANDARIN ZH / PORTUGUESE PT)
       let memSize = 6;
       function renderMemory(root) {
         const PAIRS = [
-          { icon: '🐙', en: 'Octopus', es: 'El Pulpo', fr: 'Le Poulpe' },
-          { icon: '🦋', en: 'Monarch', es: 'La Monarca', fr: 'Le Monarque' },
-          { icon: '🦉', en: 'Snowy Owl', es: 'El Búho Nival', fr: 'Le Harfang' },
-          { icon: '🐢', en: 'Sea Turtle', es: 'La Tortuga', fr: 'La Tortue' },
-          { icon: '🚀', en: 'Rocket', es: 'El Cohete', fr: 'La Fusée' },
-          { icon: '🦕', en: 'Dino', es: 'El Dinosaurio', fr: 'Le Dinosaure' },
+          { icon: '🐙', en: 'Octopus', es: 'El Pulpo', zh: '章鱼 (Zhāngyú)', zhSpeak: '章鱼', pt: 'O Polvo' },
+          { icon: '🦋', en: 'Monarch', es: 'La Monarca', zh: '蝴蝶 (Húdié)', zhSpeak: '蝴蝶', pt: 'A Borboleta' },
+          { icon: '🦉', en: 'Snowy Owl', es: 'El Búho Nival', zh: '猫头鹰 (Māotóuyīng)', zhSpeak: '猫头鹰', pt: 'A Coruja' },
+          { icon: '🐢', en: 'Sea Turtle', es: 'La Tortuga', zh: '海龟 (Hǎiguī)', zhSpeak: '海龟', pt: 'A Tartaruga' },
+          { icon: '🚀', en: 'Rocket', es: 'El Cohete', zh: '火箭 (Huǒjiàn)', zhSpeak: '火箭', pt: 'O Foguete' },
+          { icon: '🦕', en: 'Dino', es: 'El Dinosaurio', zh: '恐龙 (Kǒnglóng)', zhSpeak: '恐龙', pt: 'O Dinossauro' },
         ];
         const chosen = PAIRS.slice(0, memSize / 2);
         const deck = [...chosen, ...chosen].map((c, idx) => ({ ...c, uid: idx, open: false, matched: false }))
@@ -166,11 +168,14 @@
         let picked = [];
 
         const draw = () => {
+          const donePairs = deck.filter(d => d.matched).length / 2;
           const promptTxt = lang === 'es'
-            ? `🎵 ¡Toca las tarjetas para escuchar y emparejar! (${deck.filter(d => d.matched).length / 2}/${chosen.length})`
-            : lang === 'fr'
-            ? `🎵 Touche les cartes pour écouter et associer ! (${deck.filter(d => d.matched).length / 2}/${chosen.length})`
-            : `🎵 Tap cards to hear & match pairs! (${deck.filter(d => d.matched).length / 2}/${chosen.length} pairs)`;
+            ? `🎵 ¡Toca las tarjetas para escuchar y emparejar! (${donePairs}/${chosen.length})`
+            : lang === 'zh'
+            ? `🎵 点一点卡片，听发音找朋友！(${donePairs}/${chosen.length})`
+            : lang === 'pt'
+            ? `🎵 Toque nas cartas para ouvir e combinar! (${donePairs}/${chosen.length})`
+            : `🎵 Tap cards to hear & match pairs! (${donePairs}/${chosen.length} pairs)`;
           root.innerHTML = `
             <div class="banner">
               <span>${promptTxt}</span>
@@ -186,6 +191,7 @@
           const g = root.querySelector('#mem-grid');
           deck.forEach((card) => {
             const label = card[lang] || card.en;
+            const spoken = lang === 'zh' ? card.zhSpeak : label;
             const sub = lang !== 'en' ? `<span style="font-size:0.68rem;color:var(--muted);">${card.en}</span>` : '';
             const b = document.createElement('button');
             b.type = 'button';
@@ -195,7 +201,7 @@
               if (card.open || card.matched || picked.length >= 2) return;
               card.open = true;
               chime(card.uid);
-              speakWord(label, lang);
+              speakWord(spoken, lang);
               picked.push(card);
               draw();
               if (picked.length === 2) {
