@@ -13,7 +13,32 @@
   const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
   let audioCtx = null;
   let audioMaster = null;
+  let reverbNode = null;
+  let activeVoiceAudio = null;
   let preferredVoice = null;
+
+  const STUDIO_AUDIO_CLIPS = {
+    spotted: './audio/spotted.mp3',
+    scene_complete: './audio/scene_complete.mp3',
+    try_again: './audio/try_again.mp3',
+    already_found: './audio/already_found.mp3',
+    power_activated: './audio/power_activated.mp3',
+    all_powers: './audio/all_powers.mp3',
+    breathe_in: './audio/breathe_in.mp3',
+    breathe_out: './audio/breathe_out.mp3',
+    'pack_ocean-sanctuary': './audio/pack_ocean-sanctuary.mp3',
+    'pack_great-lakes-naturalists': './audio/pack_great-lakes-naturalists.mp3',
+    'pack_cosmic-explorers': './audio/pack_cosmic-explorers.mp3',
+    'pack_prehistoric-time-travelers': './audio/pack_prehistoric-time-travelers.mp3',
+    'pack_mini-engineers': './audio/pack_mini-engineers.mp3',
+    'pack_world-rhythms': './audio/pack_world-rhythms.mp3',
+    'pack_school-garden-pollinators': './audio/pack_school-garden-pollinators.mp3',
+    'pack_neighborhood-helpers': './audio/pack_neighborhood-helpers.mp3',
+    'pack_world-folktales-theater': './audio/pack_world-folktales-theater.mp3',
+    'pack_kitchen-chemistry-bakery': './audio/pack_kitchen-chemistry-bakery.mp3',
+    'pack_road-trip-flight-explorer': './audio/pack_road-trip-flight-explorer.mp3',
+    'pack_calm-bedtime-seasons': './audio/pack_calm-bedtime-seasons.mp3',
+  };
 
   const state = {
     category: 'all',
@@ -147,19 +172,48 @@
     if (el) el.textContent = msg;
   }
 
+  function buildWarmHallImpulse(ctx, seconds = 0.85) {
+    const rate = ctx.sampleRate;
+    const len = Math.floor(rate * seconds);
+    const buf = ctx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const env = Math.pow(1 - i / len, 2.8);
+        data[i] = (Math.random() * 2 - 1) * env * 0.42;
+      }
+    }
+    return buf;
+  }
+
   function ensureAudioReady() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     if (!audioCtx) {
       audioCtx = new AC();
       const comp = audioCtx.createDynamicsCompressor();
-      comp.threshold.value = -16;
-      comp.ratio.value = 4;
+      comp.threshold.value = -14;
+      comp.ratio.value = 3.5;
+
+      const dry = audioCtx.createGain();
+      dry.gain.value = 0.82;
+
+      const wet = audioCtx.createGain();
+      wet.gain.value = 0.24;
+
+      reverbNode = audioCtx.createConvolver();
+      reverbNode.buffer = buildWarmHallImpulse(audioCtx, 0.85);
+
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 2600;
-      filter.Q.value = 0.7;
-      filter.connect(comp);
+      filter.frequency.value = 3200;
+      filter.Q.value = 0.6;
+
+      filter.connect(dry);
+      filter.connect(reverbNode);
+      reverbNode.connect(wet);
+      dry.connect(comp);
+      wet.connect(comp);
       comp.connect(audioCtx.destination);
       audioMaster = filter;
     }
@@ -169,7 +223,7 @@
     return audioCtx;
   }
 
-  function playTone(freqOrIdx, duration = 0.32, type = 'sine') {
+  function playTone(freqOrIdx, duration = 0.42, type = 'marimba') {
     if (!state.soundEnabled) return;
     try {
       const ctx = ensureAudioReady();
@@ -179,38 +233,57 @@
         ? PENTATONIC[Math.abs(freqOrIdx) % PENTATONIC.length]
         : (freqOrIdx || 392);
 
-      // Warm dual-oscillator marimba/bell voice (fundamental + soft harmonic)
+      // Acoustic Drum Membrane (Djembe / Taiko pitch drop)
+      if (type === 'drum' || freq < 210) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq * 1.45, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(55, freq * 0.68), now + 0.11);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.28, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + Math.max(0.28, duration));
+        osc.connect(g);
+        g.connect(audioMaster);
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+        return;
+      }
+
+      // Acoustic Rosewood Marimba / Kalimba (fundamental + fast-decaying harmonic overtone + soft mallet tap)
       const osc1 = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc1.type = type === 'sawtooth' ? 'triangle' : type;
-      osc2.type = 'sine';
-      osc1.frequency.setValueAtTime(freq, now);
-      osc2.frequency.setValueAtTime(freq * 2, now);
-
+      const g1 = ctx.createGain();
       const g2 = ctx.createGain();
-      g2.gain.setValueAtTime(0.18, now);
+      osc1.type = 'sine';
+      osc2.type = 'triangle';
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * (type === 'bell' ? 2.756 : 3.98), now);
 
-      gain.gain.setValueAtTime(0.0008, now);
-      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.022);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+      g1.gain.setValueAtTime(0.0008, now);
+      g1.gain.linearRampToValueAtTime(0.18, now + 0.009);
+      g1.gain.exponentialRampToValueAtTime(0.0008, now + duration);
 
-      osc1.connect(gain);
+      g2.gain.setValueAtTime(0.0005, now);
+      g2.gain.linearRampToValueAtTime(0.055, now + 0.006);
+      g2.gain.exponentialRampToValueAtTime(0.0004, now + duration * 0.28);
+
+      osc1.connect(g1);
       osc2.connect(g2);
-      g2.connect(gain);
-      gain.connect(audioMaster);
+      g1.connect(audioMaster);
+      g2.connect(audioMaster);
 
       osc1.start(now);
       osc2.start(now);
-      osc1.stop(now + duration + 0.03);
-      osc2.stop(now + duration + 0.03);
+      osc1.stop(now + duration + 0.04);
+      osc2.stop(now + duration + 0.04);
     } catch {}
   }
 
   function playCelebrationChord() {
     if (!state.soundEnabled) return;
-    [0, 2, 4, 5].forEach((idx, i) => {
-      window.setTimeout(() => playTone(idx, 0.36, 'sine'), i * 85);
+    [0, 2, 4, 5, 7].forEach((idx, i) => {
+      window.setTimeout(() => playTone(idx, 0.52, 'marimba'), i * 80);
     });
   }
 
@@ -230,25 +303,57 @@
 
   function stopSpeech() {
     try {
+      if (activeVoiceAudio) {
+        activeVoiceAudio.pause();
+        activeVoiceAudio.currentTime = 0;
+        activeVoiceAudio = null;
+      }
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch {}
   }
 
-  function speak(text) {
-    if (!state.soundEnabled) return;
-    const clean = personal(text).trim();
-    if (!clean) return;
-    stopSpeech();
+  function speakBrowserFallback(cleanText) {
     try {
       if ('speechSynthesis' in window) {
         if (!preferredVoice) pickWarmVoice();
-        const u = new SpeechSynthesisUtterance(clean);
+        const u = new SpeechSynthesisUtterance(cleanText);
         if (preferredVoice) u.voice = preferredVoice;
         u.rate = state.playMode === 'toddler' ? 0.88 : 0.96;
         u.pitch = 1.02;
         window.speechSynthesis.speak(u);
       }
     } catch {}
+  }
+
+  function speak(text, clipKey = null) {
+    if (!state.soundEnabled) return;
+    const clean = personal(text).trim();
+    if (!clean && !clipKey) return;
+    stopSpeech();
+
+    // Studio-First Playback: always prefer warm pre-baked Kokoro-82M af_heart MP3 clips!
+    const src = clipKey && STUDIO_AUDIO_CLIPS[clipKey];
+    if (src) {
+      try {
+        const audio = new Audio(src);
+        audio.volume = 0.94;
+        activeVoiceAudio = audio;
+        audio.onended = () => {
+          if (activeVoiceAudio === audio) activeVoiceAudio = null;
+        };
+        audio.onerror = () => {
+          if (activeVoiceAudio === audio) activeVoiceAudio = null;
+          if (clean) speakBrowserFallback(clean);
+        };
+        audio.play().catch(() => {
+          if (clean) speakBrowserFallback(clean);
+        });
+        return;
+      } catch {
+        // Fall through to browser TTS
+      }
+    }
+    if (clean) speakBrowserFallback(clean);
   }
 
   function getFoundList(packId, sceneId) {
@@ -663,11 +768,12 @@
         if (done) {
           playCelebrationChord();
           showToast(`🌟 Scene Complete! Every friend spotted in ${scene.title}!`);
+          speak(`Hooray ${personal('{CREW}')}! You spotted everyone in ${scene.title}!`, 'scene_complete');
         } else {
           playTone(found.length + 3);
           showToast(`⭐ Spotted ${hit.icon} ${hit.label}!`);
+          speak(`Awesome! You spotted ${hit.label}! ${hit.fact || ''}`, 'spotted');
         }
-        speak(done ? `Hooray ${personal('{CREW}')}! You spotted everyone in ${scene.title}!` : `Awesome! You spotted ${hit.label}! ${hit.fact || ''}`);
         renderWorkspace();
         return;
       }
@@ -675,14 +781,14 @@
       const already = scene.targets.find((t) => found.includes(t.id) && near(t));
       if (already) {
         playTone(6);
-        speak(`You already spotted ${already.label}! ${already.fact || ''}`);
+        speak(`You already spotted ${already.label}! ${already.fact || ''}`, 'already_found');
         return;
       }
 
       if (cur) {
         state.showHint = true;
         playTone(1);
-        speak(`Good try! Look near the gentle glow to spot ${cur.label}!`);
+        speak(`Good try! Look near the gentle glow to spot ${cur.label}!`, 'try_again');
         renderWorkspace();
       }
     };
@@ -759,11 +865,12 @@
         if (isNew && stamps.length === pack.powers.length) {
           playCelebrationChord();
           showToast(`🏆 All ${pack.powers.length} Powers unlocked in ${pack.title}!`);
+          speak(`${pw.name} activated! ${pw.fact}`, 'all_powers');
         } else {
-          playTone(pw.tone || idx + 2, 0.35, pack.id === 'world-rhythms' ? 'triangle' : 'sine');
+          playTone(pw.tone || idx + 2, 0.42, pack.id === 'world-rhythms' ? 'bell' : 'marimba');
           showToast(`⚡ ${pw.name} activated!`);
+          speak(`${pw.name} activated! ${pw.fact}`, 'power_activated');
         }
-        speak(`${pw.name} activated! ${pw.fact}`);
         renderWorkspace();
       });
       card.append(h4, p, btn);
@@ -824,7 +931,7 @@
     readBtn.textContent = '🔊 Read Aloud';
     readBtn.addEventListener('click', () => {
       playTone(4);
-      speak(`${ch.heading}. ${ch.text}`);
+      speak(`${ch.heading}. ${ch.text}`, state.chapterIndex === 0 ? `pack_${pack.id}` : null);
     });
     const stopBtn = document.createElement('button');
     stopBtn.type = 'button';
@@ -878,7 +985,8 @@
         const step = () => {
           orb.style.transform = inhale ? 'scale(1.38)' : 'scale(0.86)';
           cue.textContent = inhale ? 'Breathe in slowly... (1, 2, 3, 4)' : 'Breathe out softly... (1, 2, 3, 4)';
-          playTone(inhale ? 3 : 1, 0.5);
+          playTone(inhale ? 3 : 1, 0.6, 'marimba');
+          speak('', inhale ? 'breathe_in' : 'breathe_out');
           inhale = !inhale;
         };
         step();
@@ -897,12 +1005,12 @@
       const pads = document.createElement('div');
       pads.className = 'pill-row';
       [
-        { label: '🥁 Djembe Bass', freq: 146.83, type: 'triangle' },
-        { label: '🪘 Taiko Pulse', freq: 196.0, type: 'sine' },
-        { label: '🎋 Andean Panpipe', freq: 440.0, type: 'sine' },
-        { label: '🎻 Celtic Harp', freq: 523.25, type: 'triangle' },
-        { label: '🎺 Chicago Brass', freq: 329.63, type: 'sawtooth' },
-        { label: '🏝️ Steelpan Bell', freq: 659.25, type: 'sine' },
+        { label: '🥁 Djembe Bass', freq: 138.0, type: 'drum' },
+        { label: '🪘 Taiko Pulse', freq: 175.0, type: 'drum' },
+        { label: '🎋 Andean Panpipe', freq: 440.0, type: 'marimba' },
+        { label: '🎻 Celtic Harp', freq: 523.25, type: 'bell' },
+        { label: '🎺 Chicago Brass', freq: 329.63, type: 'marimba' },
+        { label: '🏝️ Steelpan Bell', freq: 659.25, type: 'bell' },
       ].forEach((inst) => {
         const b = document.createElement('button');
         b.type = 'button';
