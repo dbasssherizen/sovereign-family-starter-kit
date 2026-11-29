@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sovereign-theme-packs-v3';
+const CACHE_NAME = 'sovereign-theme-packs-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   './arcade/index.html',
   './forge/',
   './forge/index.html',
+  './cosmic-game/characters.json',
   './engine/theme-pack-engine.css',
   './engine/theme-pack-engine.js',
   './packs/packs-early-childhood.js',

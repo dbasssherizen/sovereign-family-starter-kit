@@ -1,0 +1,60 @@
+{
+  "version": "1.0.0",
+  "gestures": [
+    { "id": "wave", "emoji": "👋", "label": "Friendly Wave", "bubble": "Hi! 👋", "duration": 65 },
+    { "id": "spin", "emoji": "🌀", "label": "Victory Spin", "bubble": "Yay! ⭐", "duration": 55 },
+    { "id": "inspect", "emoji": "🔍", "label": "Inspect Clue", "bubble": "Hmm? 🔍", "duration": 75 },
+    { "id": "cheer", "emoji": "🚀", "label": "Mission Cheer", "bubble": "Woohoo! 🚀", "duration": 60 },
+    { "id": "cozy", "emoji": "🌙", "label": "Cozy Breath", "bubble": "Calm ✨", "duration": 80 }
+  ],
+  "heroes": [
+    {
+      "id": "hero1",
+      "name": "Explorer 1",
+      "badge": "🔵",
+      "color": "#0EA5E9",
+      "sprite": "./sprite_explorer_1.png?v=25",
+      "avatarEmoji": "🧑‍🚀",
+      "speedMult": 1.0,
+      "jumpMult": 1.0,
+      "defaultGesture": "wave",
+      "favoritePower": "cheetah"
+    },
+    {
+      "id": "hero2",
+      "name": "Explorer 2",
+      "badge": "🟢",
+      "color": "#16A34A",
+      "sprite": "./sprite_explorer_2.png?v=25",
+      "avatarEmoji": "👩‍🚀",
+      "speedMult": 1.04,
+      "jumpMult": 1.06,
+      "defaultGesture": "cheer",
+      "favoritePower": "falcon"
+    },
+    {
+      "id": "cosmo_bot",
+      "name": "Cosmo Bot",
+      "badge": "🤖",
+      "color": "#7C3AED",
+      "sprite": "",
+      "avatarEmoji": "🤖",
+      "speedMult": 1.15,
+      "jumpMult": 1.0,
+      "defaultGesture": "inspect",
+      "favoritePower": "beaver"
+    },
+    {
+      "id": "orbit_pup",
+      "name": "Orbit Pup",
+      "badge": "🐶",
+      "color": "#D97706",
+      "sprite": "",
+      "avatarEmoji": "🐶",
+      "speedMult": 1.08,
+      "jumpMult": 1.16,
+      "defaultGesture": "spin",
+      "favoritePower": "kangaroo"
+    }
+  ]
+}

@@ -237,6 +237,7 @@
       </div>
       <div class="hud-pill" id="missionPill">Mars Crater</div>
       <div class="hud-group">
+        <button class="hud-btn icon-only" id="emoteBtn" type="button" title="Gesture / Expression (G)">👋</button>
         <button class="hud-btn" id="coopBtn" type="button" title="Toggle 1P or 2P Co-Op">1P</button>
         <button class="hud-btn icon-only" id="journalBtn" type="button" title="Spacecraft Power Journal">📓</button>
         <button class="hud-btn icon-only" id="muteBtn" type="button" title="Mute / Unmute">🔊</button>
@@ -295,11 +296,12 @@
         <div class="mission-grid" id="missionGrid"></div>
         <div class="btn-row">
           <button class="big-btn" id="playFirstBtn" type="button">▶ Play Mission 1</button>
+          <button class="big-btn soft" id="openHeroLabBtn" type="button">🧑‍🚀 Hero &amp; Gesture Lab</button>
           <button class="big-btn soft" id="openJournalTitleBtn" type="button">📓 Explorer Passport</button>
           <button class="big-btn soft" id="customizeNamesBtn" type="button" style="display:none;">✏️ Customize Names</button>
         </div>
         <p style="font-size:12.5px;margin-top:10px;margin-bottom:0;">
-          <strong>Controls:</strong> Touch buttons • Keyboard (<code>←→/AD</code> move, <code>Space</code> jump, <code>E/Shift</code> power, <code>Q</code> swap, <code>1-8</code> discs) • Bluetooth Gamepad
+          <strong>Controls:</strong> Touch buttons • Keyboard (<code>←→/AD</code> move, <code>Space</code> jump, <code>E/Shift</code> power, <code>G</code> gesture, <code>Q</code> swap, <code>1-8</code> discs) • Bluetooth Gamepad
         </p>
       </div>
     </div>
@@ -429,7 +431,58 @@
         updateBeltUI();
       }
       function heroName(key) {
+        const h = getHeroProfile(key);
+        if (h && h.name) return h.name;
         return key === 'hero1' ? BRAND.hero1Name : BRAND.hero2Name;
+      }
+
+      // --- Plug-In Character Registry & Procedural Gesture/Expression System ---
+      const CUSTOM_HEROES_KEY = 'cosmic_custom_heroes_v1';
+      const HERO_SLOTS_KEY = 'cosmic_hero_slots_v1';
+      let GESTURES = [
+        { id: 'wave', emoji: '👋', label: 'Friendly Wave', bubble: 'Hi! 👋', duration: 65 },
+        { id: 'spin', emoji: '🌀', label: 'Victory Spin', bubble: 'Yay! ⭐', duration: 55 },
+        { id: 'inspect', emoji: '🔍', label: 'Inspect Clue', bubble: 'Hmm? 🔍', duration: 75 },
+        { id: 'cheer', emoji: '🚀', label: 'Mission Cheer', bubble: 'Woohoo! 🚀', duration: 60 },
+        { id: 'cozy', emoji: '🌙', label: 'Cozy Breath', bubble: 'Calm ✨', duration: 80 },
+      ];
+      let HERO_ROSTER = [
+        { id: 'hero1', name: 'Explorer 1', badge: '🔵', color: '#0EA5E9', sprite: './sprite_explorer_1.png?v=25', avatarEmoji: '🧑‍🚀', speedMult: 1.0, jumpMult: 1.0, defaultGesture: 'wave', favoritePower: 'cheetah' },
+        { id: 'hero2', name: 'Explorer 2', badge: '🟢', color: '#16A34A', sprite: './sprite_explorer_2.png?v=25', avatarEmoji: '👩‍🚀', speedMult: 1.04, jumpMult: 1.06, defaultGesture: 'cheer', favoritePower: 'falcon' },
+        { id: 'cosmo_bot', name: 'Cosmo Bot', badge: '🤖', color: '#7C3AED', sprite: '', avatarEmoji: '🤖', speedMult: 1.15, jumpMult: 1.0, defaultGesture: 'inspect', favoritePower: 'beaver' },
+        { id: 'orbit_pup', name: 'Orbit Pup', badge: '🐶', color: '#D97706', sprite: '', avatarEmoji: '🐶', speedMult: 1.08, jumpMult: 1.16, defaultGesture: 'spin', favoritePower: 'kangaroo' },
+      ];
+      let heroSlots = { hero1: 'hero1', hero2: 'hero2' };
+      try {
+        const savedSlots = JSON.parse(localStorage.getItem(HERO_SLOTS_KEY) || 'null');
+        if (savedSlots && savedSlots.hero1 && savedSlots.hero2) heroSlots = savedSlots;
+      } catch (e) {}
+
+      let activeEmote = { id: null, timer: 0, max: 60, bubble: '' };
+      let emoteCycleIdx = 0;
+
+      function getHeroProfile(slotKey) {
+        const targetId = heroSlots[slotKey] || slotKey;
+        const found = HERO_ROSTER.find(h => h.id === targetId) || HERO_ROSTER[slotKey === 'hero1' ? 0 : 1];
+        if (!found) return null;
+        if (found.id === 'hero1') return Object.assign({}, found, { name: BRAND.hero1Name });
+        if (found.id === 'hero2') return Object.assign({}, found, { name: BRAND.hero2Name });
+        return found;
+      }
+
+      function triggerGesture(gestureId = null, silent = false) {
+        const g = gestureId
+          ? (GESTURES.find(x => x.id === gestureId) || GESTURES[0])
+          : GESTURES[(emoteCycleIdx++) % GESTURES.length];
+        activeEmote = { id: g.id, timer: g.duration || 60, max: g.duration || 60, bubble: g.bubble || g.emoji };
+        const btn = document.getElementById('emoteBtn');
+        if (btn) btn.textContent = g.emoji;
+        if (!silent) {
+          sfx.jump();
+          const prof = getHeroProfile(activeBrother);
+          spawnParticles(player.x + 18, player.y + 16, (prof && prof.color) || '#F59E0B', 14);
+          showBanner(`${g.emoji} ${heroName(activeBrother)}: ${g.label}!`, (prof && prof.color) || '#2D5A3D');
+        }
       }
 
       // --- Persistent Progress (v2: 3-Star Mastery, Season 3 Backlog Unlock, Optional Tailnet Sync) ---
@@ -730,6 +783,8 @@
         spawnParticles(player.x + 17, player.y + 24, activeBrother === 'hero1' ? '#38BDF8' : '#22C55E', 16);
         showBanner(activeBrother === 'hero1' ? `🔵 ${BRAND.hero1Name} Takes the Lead!` : `🟢 ${BRAND.hero2Name} Takes the Lead!`,
           activeBrother === 'hero1' ? '#0EA5E9' : '#16A34A');
+        const prof = getHeroProfile(activeBrother);
+        if (prof && prof.defaultGesture) triggerGesture(prof.defaultGesture, true);
         updateBeltUI();
       }
 
@@ -985,8 +1040,11 @@
           player.h = targetH;
         }
 
-        // Smooth Mario/Celeste acceleration & deceleration curves
-        const baseSpd = player.inWater ? (activePower === 'octopus' ? 6.0 : 3.8) : (activePower === 'cheetah' ? 7.6 : 4.9);
+        // Smooth Mario/Celeste acceleration & deceleration curves (scaled by plug-in Hero speedMult!)
+        const activeHeroProf = getHeroProfile(activeBrother);
+        const heroSpdMult = (activeHeroProf && activeHeroProf.speedMult) ? activeHeroProf.speedMult : 1.0;
+        const baseSpd = (player.inWater ? (activePower === 'octopus' ? 6.0 : 3.8) : (activePower === 'cheetah' ? 7.6 : 4.9)) * heroSpdMult;
+        if (activeEmote.timer > 0) activeEmote.timer--;
         const accel = player.inWater ? 0.35 : (player.onGround ? 0.78 : 0.48);
         const decel = player.inWater ? 0.88 : (player.onGround ? 0.78 : 0.92);
         if (player.dashTimer > 0) {
@@ -1242,16 +1300,34 @@
       charSprites.hero1.src = './sprite_explorer_1.png?v=25';
       charSprites.hero2.src = './sprite_explorer_2.png?v=25';
 
-      // --- Draw Studio-Grade Full-Body Explorer Brother Sprite (Transparent PNG + Dynamic Motion & Creature Suits) ---
+      // --- Draw Studio-Grade Full-Body Explorer Sprite (Transparent PNG or Plug-in Hero + Procedural Gestures/Expressions) ---
       function drawBrother(x, y, h, who, facing, powerId, vx = 0, vy = 0) {
         const isB = who === 'hero1';
+        const prof = getHeroProfile(who);
+        const isActingHero = (who === activeBrother) && activeEmote.timer > 0;
+        const emProg = isActingHero ? 1 - (activeEmote.timer / Math.max(1, activeEmote.max)) : 0;
         const w = 36;
         const t = performance.now() * 0.012;
         const speed = Math.abs(vx);
-        const bob = speed > 0.35 ? Math.abs(Math.sin(t * 1.4)) * -5.5 : Math.sin(t * 0.25) * 1.2;
-        const lean = Math.max(-0.18, Math.min(0.18, vx * 0.025));
+        let bob = speed > 0.35 ? Math.abs(Math.sin(t * 1.4)) * -5.5 : Math.sin(t * 0.25) * 1.2;
+        let lean = Math.max(-0.18, Math.min(0.18, vx * 0.025));
+        let extraScaleX = 1;
+        if (isActingHero) {
+          if (activeEmote.id === 'spin') {
+            bob -= Math.sin(emProg * Math.PI) * 18;
+            extraScaleX = Math.cos(emProg * Math.PI * 2);
+          } else if (activeEmote.id === 'cheer') {
+            bob -= Math.abs(Math.sin(emProg * Math.PI * 3)) * 14;
+          } else if (activeEmote.id === 'inspect') {
+            lean += 0.22 * facing;
+          } else if (activeEmote.id === 'wave') {
+            bob -= Math.abs(Math.sin(emProg * Math.PI * 2)) * 5;
+          } else if (activeEmote.id === 'cozy') {
+            bob = Math.sin(t * 0.4) * 3;
+          }
+        }
         const stretchY = vy < -2 ? 1.07 : (vy > 3 ? 0.94 : 1.0);
-        const stretchX = 1 / Math.sqrt(stretchY);
+        const stretchX = (1 / Math.sqrt(stretchY)) * (Math.abs(extraScaleX) < 0.15 ? 0.15 : extraScaleX);
         const footY = y + h;
         const centerX = x + w / 2;
 
@@ -1312,15 +1388,47 @@
           ctx.beginPath(); ctx.arc(0, -14, 22 + Math.sin(t * 3) * 3, 0, Math.PI * 2); ctx.stroke();
         }
 
-        // Draw Full-Body Transparent PNG Character Sprite!
-        const spr = charSprites[who];
+        // Draw Full-Body Transparent PNG Character Sprite OR Custom Plug-In Hero Capsule!
+        const spr = (prof && prof.sprite) ? charSprites[prof.id] || charSprites[who] : null;
         const drawH = (powerId === 'octopus') ? 34 : (isB ? 86 : 72);
         if (spr && spr.complete && spr.naturalWidth > 0) {
           const drawW = drawH * (spr.naturalWidth / spr.naturalHeight);
           ctx.drawImage(spr, -drawW / 2, -drawH + 2, drawW, drawH);
         } else {
-          ctx.fillStyle = isB ? '#0284C7' : '#16A34A';
-          ctx.beginPath(); ctx.roundRect(-14, -drawH, 28, drawH, 10); ctx.fill();
+          const suitColor = (prof && prof.color) || (isB ? '#0284C7' : '#16A34A');
+          ctx.fillStyle = suitColor;
+          ctx.beginPath(); ctx.roundRect(-18, -drawH + 10, 36, drawH - 10, 14); ctx.fill();
+          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#F8FAFC';
+          ctx.beginPath(); ctx.arc(0, -drawH + 24, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText((prof && prof.avatarEmoji) || '🧑‍🚀', 0, -drawH + 25);
+        }
+
+        // Procedural Gesture Props & Expression Speech Bubble!
+        if (isActingHero) {
+          ctx.save();
+          if (facing < 0) ctx.scale(-1, 1);
+          if (activeEmote.id === 'inspect') {
+            ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('🔍', 26, -drawH * 0.55);
+          } else if (activeEmote.id === 'wave') {
+            const wag = Math.sin(t * 3.5) * 0.4;
+            ctx.save(); ctx.translate(22, -drawH * 0.65); ctx.rotate(wag);
+            ctx.font = '22px sans-serif'; ctx.fillText('👋', 0, 0);
+            ctx.restore();
+          }
+          // Crisp floating expression bubble overhead
+          const bTxt = activeEmote.bubble || '✨';
+          ctx.font = 'bold 12px Inter, sans-serif';
+          const tw = Math.max(46, ctx.measureText(bTxt).width + 16);
+          ctx.fillStyle = 'rgba(255,255,255,0.96)';
+          ctx.strokeStyle = (prof && prof.color) || '#2D5A3D';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(-tw / 2, -drawH - 30, tw, 24, 12); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0F172A'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(bTxt, 0, -drawH - 18);
+          ctx.restore();
         }
 
         // Active Creature Power Badge floating subtly at shoulder
@@ -1634,6 +1742,75 @@
       bindHold('btnAction', () => triggerAction(), null);
       bindHold('btnDodge', () => triggerDodge(), null);
       document.getElementById('brotherPill').addEventListener('click', swapBrother);
+      document.getElementById('emoteBtn').addEventListener('click', () => triggerGesture());
+      window.addEventListener('keydown', (e) => {
+        if ((e.key === 'g' || e.key === 'G') && !paused) triggerGesture();
+      });
+
+      function openHeroLab() {
+        const opts = HERO_ROSTER.map(h => `<option value="${h.id}">${h.badge || h.avatarEmoji} ${h.name} (Spd ${h.speedMult}x)</option>`).join('');
+        const gestOpts = GESTURES.map(g => `<option value="${g.id}">${g.emoji} ${g.label}</option>`).join('');
+        openModal(`
+          <h2>🧑‍🚀 Hero &amp; Gesture Lab</h2>
+          <p style="font-size:13.5px;margin-top:0;">Pick any 2 plug-in heroes from <code>characters.json</code> or create your own custom space explorer!</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;">
+            <label style="font-weight:700;font-size:13px;">Hero Slot 1:<br><select id="selSlot1" style="width:100%;padding:8px;border-radius:10px;border:1.5px solid #CBD5E1;margin-top:4px;">${opts}</select></label>
+            <label style="font-weight:700;font-size:13px;">Hero Slot 2:<br><select id="selSlot2" style="width:100%;padding:8px;border-radius:10px;border:1.5px solid #CBD5E1;margin-top:4px;">${opts}</select></label>
+          </div>
+          <div style="background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:12px;padding:10px;margin:10px 0;">
+            <strong style="font-size:13px;color:#1D6F7A;">✨ Create New Plug-In Hero</strong>
+            <div style="display:grid;grid-template-columns:1fr 70px;gap:6px;margin-top:6px;">
+              <input id="newHeroName" placeholder="Name (e.g., Astro Fox)" maxlength="18" style="padding:8px;border-radius:8px;border:1.5px solid #CBD5E1;" />
+              <input id="newHeroEmoji" value="🦊" maxlength="4" style="padding:8px;border-radius:8px;border:1.5px solid #CBD5E1;text-align:center;" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px;font-size:12px;">
+              <label>Color:<br><input id="newHeroColor" type="color" value="#EA580C" style="width:100%;height:34px;border:none;" /></label>
+              <label>Speed:<br><select id="newHeroSpd" style="width:100%;padding:6px;border-radius:8px;border:1.5px solid #CBD5E1;"><option value="1.0">Normal (1.0x)</option><option value="1.15">Turbo (1.15x)</option><option value="1.25">Rocket (1.25x)</option></select></label>
+              <label>Gesture:<br><select id="newHeroGest" style="width:100%;padding:6px;border-radius:8px;border:1.5px solid #CBD5E1;">${gestOpts}</select></label>
+            </div>
+            <button class="big-btn soft" id="addCustomHeroBtn" type="button" style="margin-top:8px;width:100%;padding:8px;">+ Add Hero to Roster &amp; Equip Slot 1</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">
+            ${GESTURES.map(g => `<button type="button" class="big-btn soft test-gest-btn" data-g="${g.id}" style="padding:6px 10px;font-size:12.5px;">${g.emoji} ${g.label}</button>`).join('')}
+          </div>
+          <div class="btn-row">
+            <button class="big-btn" id="saveHeroLabBtn" type="button">Save Team &amp; Play</button>
+            <button class="big-btn soft" id="closeHeroLabBtn" type="button">Close</button>
+          </div>
+        `);
+        document.getElementById('selSlot1').value = heroSlots.hero1;
+        document.getElementById('selSlot2').value = heroSlots.hero2;
+        document.querySelectorAll('.test-gest-btn').forEach(b => {
+          b.onclick = () => triggerGesture(b.dataset.g);
+        });
+        document.getElementById('addCustomHeroBtn').onclick = () => {
+          const nm = (document.getElementById('newHeroName').value || '').trim().slice(0, 18) || 'Astro Buddy';
+          const em = (document.getElementById('newHeroEmoji').value || '🦊').trim();
+          const col = document.getElementById('newHeroColor').value || '#EA580C';
+          const spd = parseFloat(document.getElementById('newHeroSpd').value) || 1.1;
+          const gest = document.getElementById('newHeroGest').value || 'wave';
+          const custom = { id: 'custom_' + Date.now(), name: nm, badge: em, color: col, sprite: '', avatarEmoji: em, speedMult: spd, jumpMult: 1.08, defaultGesture: gest, favoritePower: 'cheetah' };
+          HERO_ROSTER.push(custom);
+          heroSlots.hero1 = custom.id;
+          try {
+            const saved = JSON.parse(localStorage.getItem(CUSTOM_HEROES_KEY) || '[]');
+            saved.push(custom);
+            localStorage.setItem(CUSTOM_HEROES_KEY, JSON.stringify(saved.slice(-10)));
+            localStorage.setItem(HERO_SLOTS_KEY, JSON.stringify(heroSlots));
+          } catch (e) {}
+          updateBeltUI();
+          openHeroLab();
+        };
+        document.getElementById('saveHeroLabBtn').onclick = () => {
+          heroSlots.hero1 = document.getElementById('selSlot1').value;
+          heroSlots.hero2 = document.getElementById('selSlot2').value;
+          try { localStorage.setItem(HERO_SLOTS_KEY, JSON.stringify(heroSlots)); } catch (e) {}
+          updateBeltUI();
+          closeModal();
+        };
+        document.getElementById('closeHeroLabBtn').onclick = closeModal;
+      }
+      document.getElementById('openHeroLabBtn').onclick = openHeroLab;
 
       document.querySelectorAll('.disc-btn').forEach(btn => {
         btn.addEventListener('click', () => activatePower(btn.getAttribute('data-power')));
@@ -1693,11 +1870,24 @@
         };
       }
 
-      // Async boot: load brand_config.json + content_packs.json + optional Tailnet progress sync!
+      // Async boot: load brand_config.json + content_packs.json + characters.json + optional Tailnet progress sync!
       Promise.all([
         fetch('./brand_config.json?v=30').then(r => r.ok ? r.json() : null).catch(() => null),
         fetch('./content_packs.json?v=30').then(r => r.ok ? r.json() : null).catch(() => null),
-      ]).then(([bCfg, pack]) => {
+        fetch('./characters.json?v=30').then(r => r.ok ? r.json() : null).catch(() => null),
+      ]).then(([bCfg, pack, chars]) => {
+        if (chars) {
+          if (Array.isArray(chars.gestures) && chars.gestures.length) GESTURES = chars.gestures;
+          if (Array.isArray(chars.heroes) && chars.heroes.length) HERO_ROSTER = chars.heroes.slice();
+        }
+        try {
+          const customSaved = JSON.parse(localStorage.getItem(CUSTOM_HEROES_KEY) || '[]');
+          if (Array.isArray(customSaved)) {
+            customSaved.forEach(ch => {
+              if (ch && ch.id && !HERO_ROSTER.some(x => x.id === ch.id)) HERO_ROSTER.push(ch);
+            });
+          }
+        } catch (e) {}
         if (bCfg) BRAND = Object.assign(BRAND, bCfg);
         if (BRAND.allowNameCustomization) {
           try {
