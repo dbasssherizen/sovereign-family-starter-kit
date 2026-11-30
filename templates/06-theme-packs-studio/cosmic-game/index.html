@@ -1320,6 +1320,122 @@
       charSprites.hero1.src = './sprite_explorer_1.png?v=25';
       charSprites.hero2.src = './sprite_explorer_2.png?v=25';
 
+      const SKIN_TONES = [
+        { id: 'espresso', label: 'Deep Espresso', hex: '#4A2511' },
+        { id: 'chestnut', label: 'Rich Chestnut', hex: '#7B4322' },
+        { id: 'tan', label: 'Warm Tan', hex: '#B57649' },
+        { id: 'olive', label: 'Golden Olive', hex: '#D7A47B' },
+        { id: 'peach', label: 'Soft Peach', hex: '#F1C2A0' },
+        { id: 'ivory', label: 'Fair Ivory', hex: '#FCE0CE' },
+      ];
+      const HAIR_STYLES = [
+        { id: 'afro', label: 'Curly Afro' },
+        { id: 'braids', label: 'Braids / Locs' },
+        { id: 'puff', label: 'Top Puff' },
+        { id: 'long', label: 'Long Flowing' },
+        { id: 'short', label: 'Short Crop' },
+        { id: 'hijab', label: 'Headscarf / Hijab' },
+      ];
+      const HAIR_COLORS = [
+        { id: 'black', hex: '#1C1917' },
+        { id: 'brown', hex: '#5C3A21' },
+        { id: 'auburn', hex: '#9A3412' },
+        { id: 'blonde', hex: '#D9A441' },
+        { id: 'blue', hex: '#1E3A8A' },
+      ];
+      const BODY_SHAPES = {
+        compact: { label: 'Little Explorer', w: 0.9, h: 0.86 },
+        balanced: { label: 'Balanced', w: 1.0, h: 1.0 },
+        tall: { label: 'Tall & Athletic', w: 0.94, h: 1.12 },
+        broad: { label: 'Broad & Sturdy', w: 1.24, h: 1.02 },
+      };
+
+      function drawInclusiveAvatar(c, prof, baseH, walkT = 0) {
+        const suitColor = (prof && prof.color) || '#0EA5E9';
+        const skin = prof && prof.skinTone;
+        if (!skin) {
+          // Non-human plug-in buddy (e.g. Cosmo Bot / Orbit Pup)
+          c.fillStyle = suitColor;
+          c.beginPath(); c.roundRect(-18, -baseH + 10, 36, baseH - 10, 14); c.fill();
+          c.strokeStyle = '#FFFFFF'; c.lineWidth = 2.5; c.stroke();
+          c.fillStyle = '#F8FAFC';
+          c.beginPath(); c.arc(0, -baseH + 24, 15, 0, Math.PI * 2); c.fill();
+          c.font = '22px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText((prof && prof.avatarEmoji) || '🤖', 0, -baseH + 25);
+          return;
+        }
+        const shape = BODY_SHAPES[prof.bodyShape] || BODY_SHAPES.balanced;
+        const hairStyle = prof.hairStyle || 'short';
+        const hairColor = prof.hairColor || '#1C1917';
+        const h = baseH * shape.h;
+        const torsoW = 26 * shape.w;
+        const headR = 14 * (0.94 + shape.w * 0.06);
+        const legSwing = walkT ? Math.sin(walkT * 1.4) * 5 : 0;
+
+        c.save();
+        // Legs & Space Boots
+        c.strokeStyle = '#1E293B'; c.lineWidth = 6 * shape.w; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-5 * shape.w, -h * 0.32); c.lineTo(-5 * shape.w - legSwing, -4); c.stroke();
+        c.beginPath(); c.moveTo(5 * shape.w, -h * 0.32); c.lineTo(5 * shape.w + legSwing, -4); c.stroke();
+        c.fillStyle = '#FFFFFF';
+        c.beginPath(); c.ellipse(-5 * shape.w - legSwing, -3, 5.5, 3.2, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(5 * shape.w + legSwing, -3, 5.5, 3.2, 0, 0, Math.PI * 2); c.fill();
+
+        // Torso / Explorer Suit
+        const torsoTop = -h * 0.68;
+        const torsoH = h * 0.38;
+        c.fillStyle = suitColor;
+        c.beginPath(); c.roundRect(-torsoW / 2, torsoTop, torsoW, torsoH, 9); c.fill();
+        c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.stroke();
+        // Chest mission emblem
+        c.fillStyle = 'rgba(255,255,255,0.85)';
+        c.beginPath(); c.arc(0, torsoTop + torsoH * 0.42, 4.5, 0, Math.PI * 2); c.fill();
+
+        // Arms
+        c.strokeStyle = suitColor; c.lineWidth = 5 * shape.w; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-torsoW / 2 + 1, torsoTop + 6); c.lineTo(-torsoW / 2 - 5, torsoTop + torsoH * 0.72 + legSwing * 0.6); c.stroke();
+        c.beginPath(); c.moveTo(torsoW / 2 - 1, torsoTop + 6); c.lineTo(torsoW / 2 + 6, torsoTop + torsoH * 0.62 - legSwing * 0.6); c.stroke();
+        c.fillStyle = skin;
+        c.beginPath(); c.arc(-torsoW / 2 - 5, torsoTop + torsoH * 0.74 + legSwing * 0.6, 3.5, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(torsoW / 2 + 6, torsoTop + torsoH * 0.64 - legSwing * 0.6, 3.5, 0, Math.PI * 2); c.fill();
+
+        // Back Hair Layer (for afro / braids / long / hijab)
+        const headY = torsoTop - headR + 1;
+        c.fillStyle = hairStyle === 'hijab' ? suitColor : hairColor;
+        if (hairStyle === 'afro') {
+          c.beginPath(); c.arc(0, headY - 3, headR + 6, 0, Math.PI * 2); c.fill();
+        } else if (hairStyle === 'long') {
+          c.beginPath(); c.roundRect(-headR - 3, headY - 4, (headR + 3) * 2, headR * 2.35, 10); c.fill();
+        } else if (hairStyle === 'braids') {
+          [-headR - 1, -headR + 4, headR - 4, headR + 1].forEach((bx) => {
+            for (let k = 0; k < 4; k++) {
+              c.beginPath(); c.arc(bx, headY + 3 + k * 6, 3.4, 0, Math.PI * 2); c.fill();
+            }
+          });
+        } else if (hairStyle === 'puff') {
+          c.beginPath(); c.arc(-4, headY - headR - 4, 8.5, 0, Math.PI * 2); c.fill();
+        } else if (hairStyle === 'hijab') {
+          c.beginPath(); c.arc(0, headY, headR + 4, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.roundRect(-headR - 2, headY + 2, (headR + 2) * 2, headR + 8, 8); c.fill();
+        }
+
+        // Head & Friendly Expressive Face
+        c.fillStyle = skin;
+        c.beginPath(); c.arc(0, headY, headR, 0, Math.PI * 2); c.fill();
+        // Top hair cap (except hijab)
+        if (hairStyle !== 'hijab') {
+          c.fillStyle = hairColor;
+          c.beginPath(); c.arc(0, headY - 2, headR + 0.5, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+        }
+        // Eyes & warm smile
+        c.fillStyle = '#0F172A';
+        c.beginPath(); c.arc(3.5, headY - 1.5, 2, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(9, headY - 1.5, 2, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#0F172A'; c.lineWidth = 1.6;
+        c.beginPath(); c.arc(6.2, headY + 3, 4, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+        c.restore();
+      }
+
       // --- Draw Studio-Grade Full-Body Explorer Sprite (Transparent PNG or Plug-in Hero + Procedural Gestures/Expressions) ---
       function drawBrother(x, y, h, who, facing, powerId, vx = 0, vy = 0) {
         const isB = who === 'hero1';
@@ -1408,21 +1524,14 @@
           ctx.beginPath(); ctx.arc(0, -14, 22 + Math.sin(t * 3) * 3, 0, Math.PI * 2); ctx.stroke();
         }
 
-        // Draw Full-Body Transparent PNG Character Sprite OR Custom Plug-In Hero Capsule!
+        // Draw Full-Body Transparent PNG Character Sprite OR Illustrated Inclusive Custom Hero!
         const spr = (prof && prof.sprite) ? charSprites[prof.id] || charSprites[who] : null;
         const drawH = (powerId === 'octopus') ? 34 : (isB ? 86 : 72);
         if (spr && spr.complete && spr.naturalWidth > 0) {
           const drawW = drawH * (spr.naturalWidth / spr.naturalHeight);
           ctx.drawImage(spr, -drawW / 2, -drawH + 2, drawW, drawH);
         } else {
-          const suitColor = (prof && prof.color) || (isB ? '#0284C7' : '#16A34A');
-          ctx.fillStyle = suitColor;
-          ctx.beginPath(); ctx.roundRect(-18, -drawH + 10, 36, drawH - 10, 14); ctx.fill();
-          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5; ctx.stroke();
-          ctx.fillStyle = '#F8FAFC';
-          ctx.beginPath(); ctx.arc(0, -drawH + 24, 15, 0, Math.PI * 2); ctx.fill();
-          ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText((prof && prof.avatarEmoji) || '🧑‍🚀', 0, -drawH + 25);
+          drawInclusiveAvatar(ctx, prof, drawH, speed > 0.35 ? t : 0);
         }
 
         // Procedural Gesture Props & Expression Speech Bubble!
@@ -1517,7 +1626,7 @@
           ctx.fillRect(0, 0, w, h);
         }
 
-        const scale = Math.min(1.12, Math.max(0.68, playH / 460));
+        const scale = Math.min(1.22, Math.max(0.86, playH / 320));
         // Anchor ground above the bottom dock AND smoothly pan vertically if player enters a deep crater trench or climbs high!
         const baseYOff = playH - 430 * scale;
         const playerFootScreenY = baseYOff + (py + player.h) * scale;
@@ -1787,30 +1896,41 @@
       });
 
       function openHeroLab() {
-        const opts = HERO_ROSTER.map(h => `<option value="${h.id}">${h.badge || h.avatarEmoji} ${h.name} (Spd ${h.speedMult}x)</option>`).join('');
+        const opts = HERO_ROSTER.map(h => `<option value="${h.id}">${h.badge || h.avatarEmoji || '🧑‍🚀'} ${h.name} (${h.speedMult}x)</option>`).join('');
         const gestOpts = GESTURES.map(g => `<option value="${g.id}">${g.emoji} ${g.label}</option>`).join('');
+        const hairOpts = HAIR_STYLES.map(h => `<option value="${h.id}">${h.label}</option>`).join('');
+        const bodyOpts = Object.entries(BODY_SHAPES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+        let draft = { name: '', skinTone: SKIN_TONES[2].hex, hairStyle: 'afro', hairColor: HAIR_COLORS[0].hex, bodyShape: 'balanced', color: '#0EA5E9', speedMult: 1.05, defaultGesture: 'wave' };
+
         openModal(`
-          <h2>🧑‍🚀 Hero &amp; Gesture Lab</h2>
-          <p style="font-size:13.5px;margin-top:0;">Pick any 2 plug-in heroes from <code>characters.json</code> or create your own custom space explorer!</p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;">
-            <label style="font-weight:700;font-size:13px;">Hero Slot 1:<br><select id="selSlot1" style="width:100%;padding:8px;border-radius:10px;border:1.5px solid #CBD5E1;margin-top:4px;">${opts}</select></label>
-            <label style="font-weight:700;font-size:13px;">Hero Slot 2:<br><select id="selSlot2" style="width:100%;padding:8px;border-radius:10px;border:1.5px solid #CBD5E1;margin-top:4px;">${opts}</select></label>
+          <h2>🧑‍🚀 Inclusive Hero &amp; Gesture Lab</h2>
+          <p style="font-size:13px;margin-top:0;">Pick any 2 heroes for your team, or design a custom explorer with your own skin tone, hair style, and body shape!</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;">
+            <label style="font-weight:700;font-size:12.5px;">Hero Slot 1:<br><select id="selSlot1" style="width:100%;padding:7px;border-radius:10px;border:1.5px solid #CBD5E1;margin-top:3px;">${opts}</select></label>
+            <label style="font-weight:700;font-size:12.5px;">Hero Slot 2:<br><select id="selSlot2" style="width:100%;padding:7px;border-radius:10px;border:1.5px solid #CBD5E1;margin-top:3px;">${opts}</select></label>
           </div>
-          <div style="background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:12px;padding:10px;margin:10px 0;">
-            <strong style="font-size:13px;color:#1D6F7A;">✨ Create New Plug-In Hero</strong>
-            <div style="display:grid;grid-template-columns:1fr 70px;gap:6px;margin-top:6px;">
-              <input id="newHeroName" placeholder="Name (e.g., Astro Fox)" maxlength="18" style="padding:8px;border-radius:8px;border:1.5px solid #CBD5E1;" />
-              <input id="newHeroEmoji" value="🦊" maxlength="4" style="padding:8px;border-radius:8px;border:1.5px solid #CBD5E1;text-align:center;" />
+          <div style="background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:14px;padding:10px;margin:8px 0;">
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+              <canvas id="heroPreviewCanvas" width="96" height="112" style="background:#E0F2FE;border-radius:12px;border:1.5px solid #94A3B8;flex-shrink:0;"></canvas>
+              <div style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:6px;">
+                <input id="newHeroName" placeholder="Explorer Name (e.g., Maya)" maxlength="18" style="padding:7px 9px;border-radius:8px;border:1.5px solid #CBD5E1;font-weight:700;" />
+                <div style="font-size:11.5px;font-weight:700;color:#475569;">Skin Tone:</div>
+                <div id="skinSwatches" style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${SKIN_TONES.map((s, idx) => `<button type="button" class="skin-sw" data-hex="${s.hex}" title="${s.label}" style="width:26px;height:26px;border-radius:50%;background:${s.hex};border:${idx===2?'3px solid #0F172A':'2px solid #FFF'};box-shadow:0 1px 3px rgba(0,0,0,0.3);cursor:pointer;"></button>`).join('')}
+                </div>
+                <div style="font-size:11.5px;font-weight:700;color:#475569;">Hair Color:</div>
+                <div id="hairSwatches" style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${HAIR_COLORS.map((hc, idx) => `<button type="button" class="hair-sw" data-hex="${hc.hex}" style="width:22px;height:22px;border-radius:50%;background:${hc.hex};border:${idx===0?'3px solid #0EA5E9':'2px solid #FFF'};box-shadow:0 1px 3px rgba(0,0,0,0.3);cursor:pointer;"></button>`).join('')}
+                </div>
+              </div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px;font-size:12px;">
-              <label>Color:<br><input id="newHeroColor" type="color" value="#EA580C" style="width:100%;height:34px;border:none;" /></label>
-              <label>Speed:<br><select id="newHeroSpd" style="width:100%;padding:6px;border-radius:8px;border:1.5px solid #CBD5E1;"><option value="1.0">Normal (1.0x)</option><option value="1.15">Turbo (1.15x)</option><option value="1.25">Rocket (1.25x)</option></select></label>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin-top:8px;font-size:12px;">
+              <label>Hair Style:<br><select id="newHeroHair" style="width:100%;padding:6px;border-radius:8px;border:1.5px solid #CBD5E1;">${hairOpts}</select></label>
+              <label>Body Shape:<br><select id="newHeroBody" style="width:100%;padding:6px;border-radius:8px;border:1.5px solid #CBD5E1;">${bodyOpts}</select></label>
+              <label>Suit Color:<br><input id="newHeroColor" type="color" value="#0EA5E9" style="width:100%;height:32px;border:none;border-radius:6px;" /></label>
               <label>Gesture:<br><select id="newHeroGest" style="width:100%;padding:6px;border-radius:8px;border:1.5px solid #CBD5E1;">${gestOpts}</select></label>
             </div>
-            <button class="big-btn soft" id="addCustomHeroBtn" type="button" style="margin-top:8px;width:100%;padding:8px;">+ Add Hero to Roster &amp; Equip Slot 1</button>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">
-            ${GESTURES.map(g => `<button type="button" class="big-btn soft test-gest-btn" data-g="${g.id}" style="padding:6px 10px;font-size:12.5px;">${g.emoji} ${g.label}</button>`).join('')}
+            <button class="big-btn soft" id="addCustomHeroBtn" type="button" style="margin-top:8px;width:100%;padding:8px;">✨ Save Custom Explorer &amp; Equip Slot 1</button>
           </div>
           <div class="btn-row">
             <button class="big-btn" id="saveHeroLabBtn" type="button">Save Team &amp; Play</button>
@@ -1819,22 +1939,63 @@
         `);
         document.getElementById('selSlot1').value = heroSlots.hero1;
         document.getElementById('selSlot2').value = heroSlots.hero2;
-        document.querySelectorAll('.test-gest-btn').forEach(b => {
-          b.onclick = () => triggerGesture(b.dataset.g);
+        document.getElementById('newHeroHair').value = draft.hairStyle;
+        document.getElementById('newHeroBody').value = draft.bodyShape;
+
+        const drawPreview = () => {
+          const pc = document.getElementById('heroPreviewCanvas');
+          if (!pc) return;
+          const pctx = pc.getContext('2d');
+          pctx.clearRect(0, 0, pc.width, pc.height);
+          pctx.save();
+          pctx.translate(pc.width / 2, pc.height - 8);
+          drawInclusiveAvatar(pctx, draft, 80, 0);
+          pctx.restore();
+        };
+        document.querySelectorAll('.skin-sw').forEach(b => {
+          b.onclick = () => {
+            draft.skinTone = b.dataset.hex;
+            document.querySelectorAll('.skin-sw').forEach(x => x.style.border = x === b ? '3px solid #0F172A' : '2px solid #FFF');
+            drawPreview();
+          };
         });
+        document.querySelectorAll('.hair-sw').forEach(b => {
+          b.onclick = () => {
+            draft.hairColor = b.dataset.hex;
+            document.querySelectorAll('.hair-sw').forEach(x => x.style.border = x === b ? '3px solid #0EA5E9' : '2px solid #FFF');
+            drawPreview();
+          };
+        });
+        document.getElementById('newHeroHair').onchange = (e) => { draft.hairStyle = e.target.value; drawPreview(); };
+        document.getElementById('newHeroBody').onchange = (e) => { draft.bodyShape = e.target.value; drawPreview(); };
+        document.getElementById('newHeroColor').oninput = (e) => { draft.color = e.target.value; drawPreview(); };
+        document.getElementById('newHeroGest').onchange = (e) => { draft.defaultGesture = e.target.value; };
+        drawPreview();
+
         document.getElementById('addCustomHeroBtn').onclick = () => {
-          const nm = (document.getElementById('newHeroName').value || '').trim().slice(0, 18) || 'Astro Buddy';
-          const em = (document.getElementById('newHeroEmoji').value || '🦊').trim();
-          const col = document.getElementById('newHeroColor').value || '#EA580C';
-          const spd = parseFloat(document.getElementById('newHeroSpd').value) || 1.1;
-          const gest = document.getElementById('newHeroGest').value || 'wave';
-          const custom = { id: 'custom_' + Date.now(), name: nm, badge: em, color: col, sprite: '', avatarEmoji: em, speedMult: spd, jumpMult: 1.08, defaultGesture: gest, favoritePower: 'cheetah' };
+          const nm = (document.getElementById('newHeroName').value || '').trim().slice(0, 18) || 'Explorer';
+          const custom = {
+            id: 'custom_' + Date.now(),
+            name: nm,
+            badge: '🧑‍🚀',
+            color: draft.color,
+            sprite: '',
+            avatarEmoji: '🧑‍🚀',
+            skinTone: draft.skinTone,
+            hairStyle: draft.hairStyle,
+            hairColor: draft.hairColor,
+            bodyShape: draft.bodyShape,
+            speedMult: 1.05,
+            jumpMult: 1.06,
+            defaultGesture: draft.defaultGesture,
+            favoritePower: 'cheetah',
+          };
           HERO_ROSTER.push(custom);
           heroSlots.hero1 = custom.id;
           try {
             const saved = JSON.parse(localStorage.getItem(CUSTOM_HEROES_KEY) || '[]');
             saved.push(custom);
-            localStorage.setItem(CUSTOM_HEROES_KEY, JSON.stringify(saved.slice(-10)));
+            localStorage.setItem(CUSTOM_HEROES_KEY, JSON.stringify(saved.slice(-12)));
             localStorage.setItem(HERO_SLOTS_KEY, JSON.stringify(heroSlots));
           } catch (e) {}
           updateBeltUI();

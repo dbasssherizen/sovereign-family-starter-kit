@@ -1398,7 +1398,7 @@
           ctx.fillRect(0, 0, w, h);
         }
 
-        const scale = Math.min(1.12, Math.max(0.58, playH / 440));
+        const scale = Math.min(1.22, Math.max(0.86, playH / 320));
         // Anchor ground cleanly above the bottom dock & smoothly track vertically in trenches!
         const baseYOff = playH - 430 * scale;
         const playerFootScreenY = baseYOff + (py + player.h) * scale;
