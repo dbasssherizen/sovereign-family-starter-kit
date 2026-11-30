@@ -1491,12 +1491,19 @@
 
         // 1. High-Res Painted Parallax Backdrop (framed to the playfield above the dock)
         if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-          const aspect = bgImg.naturalWidth / bgImg.naturalHeight;
-          const drawH = Math.max(playH, h * 0.78);
-          const drawW = Math.max(w * 1.45, drawH * aspect);
+          // Aspect-preserving full-bleed parallax (crops 5% outer watercolor paper margin, zero stretching!)
+          const crop = 0.05;
+          const sx = bgImg.naturalWidth * crop;
+          const sy = bgImg.naturalHeight * crop;
+          const sw = bgImg.naturalWidth * (1 - crop * 2);
+          const sh = bgImg.naturalHeight * (1 - crop * 2);
+          const coverScale = Math.max((w * 1.18) / sw, h / sh);
+          const drawW = sw * coverScale;
+          const drawH = sh * coverScale;
           const maxShift = Math.max(0, drawW - w);
           const progress = Math.min(1, Math.max(0, camX / Math.max(1, m.worldW - w)));
-          ctx.drawImage(bgImg, -progress * maxShift, 0, drawW, drawH);
+          const drawY = Math.min(0, (playH - drawH) * 0.45);
+          ctx.drawImage(bgImg, sx, sy, sw, sh, -progress * maxShift, drawY, drawW, drawH);
           const veil = ctx.createLinearGradient(0, 0, 0, h);
           veil.addColorStop(0, 'rgba(15,23,42,0.06)');
           veil.addColorStop(1, 'rgba(15,23,42,0.22)');
