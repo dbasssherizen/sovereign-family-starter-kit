@@ -858,6 +858,7 @@
           const bx = player.facing > 0 ? player.x + player.w + 4 : player.x - 134;
           const by = player.y + player.h - 4;
           bridges.push({ x: bx, y: by, w: 130, h: 20 });
+          if (bridges.length > 4) bridges.shift();
           if (bridges.length > 6) bridges.shift();
           player.actionCd = 30;
           sfx.wood();
@@ -1053,11 +1054,15 @@
           spawnParticles(player.x + 17, player.y + player.h, '#BAE6FD', 10);
         }
 
-        // Octopus squeeze OR Dodge roll hitbox!
+        // Octopus squeeze OR Dodge roll hitbox (with ceiling-clearance safety check!)
         const targetH = (activePower === 'octopus' || player.dodgeTimer > 0) ? 28 : 52;
         if (player.h !== targetH) {
-          player.y += (player.h - targetH);
-          player.h = targetH;
+          const nextY = player.y + (player.h - targetH);
+          const canResize = targetH < player.h || !getSolids().some(s => rectOverlap({ x: player.x + 2, y: nextY, w: player.w - 4, h: targetH }, s));
+          if (canResize) {
+            player.y = nextY;
+            player.h = targetH;
+          }
         }
 
         // Smooth Mario/Celeste acceleration & deceleration curves (scaled by plug-in Hero speedMult!)
@@ -1148,7 +1153,7 @@
 
         curMission.barriers.forEach(b => {
           if (!b.broken && rectOverlap(player, b)) {
-            if ((activePower === 'cheetah' || activePower === 'trex') && (player.dashTimer > 0 || player.actionCd > 0 || Math.abs(player.vx) > 3.5)) {
+            if (player.dodgeTimer > 0 || player.actionCd > 0 || ((activePower === 'cheetah' || activePower === 'trex') && (player.dashTimer > 0 || Math.abs(player.vx) > 3.5))) {
               b.broken = true;
               sfx.smash();
               spawnParticles(b.x + 19, b.y + 60, '#92400E', 26);
@@ -1218,7 +1223,18 @@
               if (buddy.vy > 0) { buddy.y = s.y - 48; buddy.vy = 0; buddy.onGround = true; }
             }
           }
-          if (buddy.y > 548) { buddy.y = 548; buddy.vy = 0; }
+          if (buddy.y > 548) {
+            buddy.y = 548;
+            buddy.vy = -17.0;
+            buddy.onGround = false;
+            spawnParticles(buddy.x + 17, buddy.y + 42, '#FDE047', 10);
+          }
+          if (Math.abs(buddy.x - player.x) > 560) {
+            buddy.x = Math.max(0, player.x - player.facing * 48);
+            buddy.y = Math.min(player.y, 380);
+            buddy.vy = 0;
+            spawnParticles(buddy.x + 17, buddy.y + 24, '#38BDF8', 12);
+          }
         } else {
           const targetBX = player.x - player.facing * 44;
           buddy.x += (targetBX - buddy.x) * 0.1;
