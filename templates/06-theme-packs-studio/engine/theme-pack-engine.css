@@ -33,6 +33,27 @@ body[data-calm-night="true"] {
   box-sizing: border-box;
 }
 
+body[data-calm-motion="true"] *,
+body[data-calm-motion="true"] *::before,
+body[data-calm-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+body[data-calm-motion="true"] .ispy-ambient-canvas {
+  display: none !important;
+}
+body[data-dyslexic="true"] {
+  font-family: "Atkinson Hyperlegible", "Lexend", Verdana, "Trebuchet MS", sans-serif !important;
+  letter-spacing: 0.03em;
+  word-spacing: 0.11em;
+  line-height: 1.8;
+}
+body[data-dyslexic="true"] h1,
+body[data-dyslexic="true"] h2,
+body[data-dyslexic="true"] h3 {
+  font-family: "Atkinson Hyperlegible", "Lexend", Verdana, "Trebuchet MS", sans-serif !important;
+}
+
 body {
   margin: 0;
   font-family: var(--astryx-font-body);

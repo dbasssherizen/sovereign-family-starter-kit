@@ -682,12 +682,20 @@
               <div style="font-size:0.82rem;color:var(--muted);">${bk.caption || ''}</div>
               <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
                 <button type="button" class="sb-play">🔊 Read</button>
+                <button type="button" class="sb-print">🖨️ Print</button>
                 <button type="button" class="sb-del">🗑️</button>
               </div>
             `;
             card.querySelector('.sb-play').onclick = () => {
               if (bk.voice) { new Audio(bk.voice).play().catch(() => {}); }
               else speakWord(`${bk.title}. ${bk.caption || ''}`, lang);
+            };
+            card.querySelector('.sb-print').onclick = () => {
+              const w = window.open('', '_blank', 'width=820,height=680');
+              if (!w) return;
+              const esc = (s) => String(s || '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+              w.document.write(`<!doctype html><html><head><title>${esc(bk.title)}</title><style>body{font-family:Georgia,serif;background:#faf8f4;color:#1c2520;padding:2rem;max-width:720px;margin:0 auto;text-align:center;}img{width:100%;border-radius:16px;border:2px solid #2d5a3d;}h1{color:#2d5a3d;margin:1rem 0 0.5rem;}p{font-size:1.25rem;line-height:1.7;}.foot{margin-top:1.5rem;font-size:0.9rem;color:#5a6760;border-top:1px dashed #ccc;padding-top:0.75rem;}@media print{button{display:none;}}</style></head><body><img src="${bk.img}" alt="${esc(bk.title)}" /><h1>${esc(bk.title)}</h1><p>${esc(bk.caption || 'Created in our Family Storybook Studio!')}</p><div class="foot">Illustrated &amp; Authored in Sovereign Learning Arcade • Draw or write Page 2 on the back!</div><p><button onclick="window.print()" style="padding:0.6rem 1.2rem;border-radius:999px;background:#2d5a3d;color:#fff;border:none;font-size:1rem;font-weight:700;cursor:pointer;">🖨️ Print Mini-Book Page</button></p></body></html>`);
+              w.document.close();
             };
             card.querySelector('.sb-del').onclick = () => {
               const next = loadBooks().filter((_, i) => i !== idx);
@@ -727,6 +735,19 @@
         else if (activeGame === 'storybook') renderStorybook(stage);
         else renderBridge(stage);
       }
+
+      // Apply shared Comfort & Sensory Profile from Theme Packs Studio
+      try {
+        const cmf = JSON.parse(localStorage.getItem('sovereign_comfort_v1') || '{}');
+        if (cmf.dyslexic) {
+          document.body.style.fontFamily = '"Atkinson Hyperlegible", "Lexend", Verdana, sans-serif';
+          document.body.style.letterSpacing = '0.03em';
+          document.body.style.wordSpacing = '0.1em';
+        }
+        if (cmf.calmMotion) {
+          document.documentElement.style.scrollBehavior = 'auto';
+        }
+      } catch {}
 
       document.getElementById('star-counter').textContent = `⭐ ${stars} Stars`;
       document.querySelectorAll('.tabs button').forEach((b) => {

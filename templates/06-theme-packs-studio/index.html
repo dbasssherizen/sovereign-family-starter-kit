@@ -35,9 +35,15 @@
         <button type="button" id="btn-lang-toggle" title="Switch Language Immersion (EN / Español / 中文 / Português)">🌐 EN</button>
         <a href="./forge/" class="btn-soft" style="display:inline-flex;align-items:center;min-height:42px;padding:0.4rem 0.85rem;border-radius:999px;text-decoration:none;font-weight:800;font-size:0.86rem;">🎨 Pack Forge</a>
       </div>
-      <div class="explorer-bar" style="margin:0;padding:0.65rem 0.85rem;" aria-label="Customize Explorer Names">
+      <div class="explorer-bar" style="margin:0 0 0.65rem;padding:0.65rem 0.85rem;" aria-label="Customize Explorer Names">
         <label for="input-p1">Explorer 1: <input id="input-p1" type="text" maxlength="24" value="Explorer 1" /></label>
         <label for="input-p2">Explorer 2: <input id="input-p2" type="text" maxlength="24" value="Explorer 2" /></label>
+      </div>
+      <div class="pill-row" style="margin:0;align-items:center;" role="group" aria-label="Comfort and Sensory Profile">
+        <span style="font-size:0.8rem;font-weight:800;color:var(--astryx-text-muted);">♿ Comfort:</span>
+        <button type="button" id="btn-comfort-calm" aria-pressed="false">🌿 Calm / Low-Stim</button>
+        <button type="button" id="btn-comfort-audio" aria-pressed="false">🔊 Audio-First</button>
+        <button type="button" id="btn-comfort-font" aria-pressed="false">Aa Early-Reader Font</button>
       </div>
     </section>
 
@@ -100,6 +106,24 @@
       this.setAttribute('aria-expanded', String(!isHidden));
       this.setAttribute('aria-pressed', String(!isHidden));
     });
+    (function wireComfortProfile() {
+      const KEY = 'sovereign_comfort_v1';
+      let cfg = { calmMotion: false, audioFirst: false, dyslexic: false };
+      try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+      const apply = () => {
+        document.body.dataset.calmMotion = String(Boolean(cfg.calmMotion));
+        document.body.dataset.audioFirst = String(Boolean(cfg.audioFirst));
+        document.body.dataset.dyslexic = String(Boolean(cfg.dyslexic));
+        document.getElementById('btn-comfort-calm')?.setAttribute('aria-pressed', String(Boolean(cfg.calmMotion)));
+        document.getElementById('btn-comfort-audio')?.setAttribute('aria-pressed', String(Boolean(cfg.audioFirst)));
+        document.getElementById('btn-comfort-font')?.setAttribute('aria-pressed', String(Boolean(cfg.dyslexic)));
+        try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {}
+      };
+      document.getElementById('btn-comfort-calm')?.addEventListener('click', () => { cfg.calmMotion = !cfg.calmMotion; apply(); });
+      document.getElementById('btn-comfort-audio')?.addEventListener('click', () => { cfg.audioFirst = !cfg.audioFirst; apply(); });
+      document.getElementById('btn-comfort-font')?.addEventListener('click', () => { cfg.dyslexic = !cfg.dyslexic; apply(); });
+      apply();
+    })();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
