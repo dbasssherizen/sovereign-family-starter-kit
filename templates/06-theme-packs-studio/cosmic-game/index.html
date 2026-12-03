@@ -2318,6 +2318,13 @@
             if (cn && cn.n2) BRAND.hero2Name = cn.n2;
           } catch (e) {}
         }
+        try {
+          const qp = new URLSearchParams(window.location.search);
+          const qp1 = (qp.get('p1') || '').trim().slice(0, 18);
+          const qp2 = (qp.get('p2') || '').trim().slice(0, 18);
+          if (qp1) BRAND.hero1Name = qp1;
+          if (qp2) BRAND.hero2Name = qp2;
+        } catch (e) {}
         if (pack && Array.isArray(pack.missions) && pack.missions.length) {
           MISSIONS = pack.missions;
         }
