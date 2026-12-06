@@ -374,15 +374,82 @@
       };
 
       // --- Spoken Audio Narration (Great for Ailey PreK-K!) ---
-      function speak(text) {
-        if (muted || hiddenByHub || !window.speechSynthesis) return;
+      let activeVoiceAudio = null;
+      let preferredNaturalVoice = null;
+      const hubTtsCache = new Map();
+      function pickNaturalVoice() {
+        try {
+          const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+          if (!voices.length) return null;
+          const prefs = [/Natural/i, /Neural/i, /Enhanced/i, /Premium/i, /Google US English/i, /Ava/i, /Zoe/i, /Samantha/i];
+          for (const rx of prefs) {
+            const m = voices.find(v => /en/i.test(v.lang) && rx.test(v.name));
+            if (m) { preferredNaturalVoice = m; return m; }
+          }
+          preferredNaturalVoice = voices.find(v => /^en[-_]US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang)) || voices[0];
+          return preferredNaturalVoice;
+        } catch (e) { return null; }
+      }
+      if (window.speechSynthesis) {
+        pickNaturalVoice();
+        window.speechSynthesis.onvoiceschanged = pickNaturalVoice;
+      }
+      function stopActiveVoice() {
+        try {
+          if (activeVoiceAudio) { activeVoiceAudio.pause(); activeVoiceAudio.currentTime = 0; activeVoiceAudio = null; }
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+      function speakNaturalFallback(text) {
+        if (!window.speechSynthesis || !text) return;
         try {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(text);
-          u.rate = 0.96;
-          u.pitch = 1.08;
+          if (!preferredNaturalVoice) pickNaturalVoice();
+          if (preferredNaturalVoice) u.voice = preferredNaturalVoice;
+          u.rate = 0.95;
+          u.pitch = 1.0;
           window.speechSynthesis.speak(u);
         } catch (e) {}
+      }
+      function speak(text, clipKey) {
+        if (muted || hiddenByHub) return;
+        stopActiveVoice();
+        // Tier 1: Instant offline studio-grade Kokoro-82M narration clip
+        if (clipKey) {
+          try {
+            const audio = new Audio(`./audio/voice/${clipKey}.mp3`);
+            audio.volume = 0.95;
+            activeVoiceAudio = audio;
+            audio.onended = () => { if (activeVoiceAudio === audio) activeVoiceAudio = null; };
+            audio.onerror = () => { if (activeVoiceAudio === audio) activeVoiceAudio = null; speakNaturalFallback(text); };
+            audio.play().catch(() => { if (activeVoiceAudio === audio) activeVoiceAudio = null; speakNaturalFallback(text); });
+            return;
+          } catch (e) {}
+        }
+        // Tier 2: Live local Kokoro-82M neural TTS when hosted on Sovereign Hub
+        const onHub = location.pathname.startsWith('/kids/') || location.pathname.startsWith('/packs/') || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+        if (onHub && text) {
+          const cached = hubTtsCache.get(text);
+          if (cached) {
+            const a = new Audio(cached); a.volume = 0.95; activeVoiceAudio = a;
+            a.play().catch(() => speakNaturalFallback(text));
+            return;
+          }
+          fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: 'af_heart', speed: 0.96 }) })
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(d => {
+              if (d && d.ok && d.audioDataUrl && !muted && !hiddenByHub) {
+                hubTtsCache.set(text, d.audioDataUrl);
+                const a = new Audio(d.audioDataUrl); a.volume = 0.95; activeVoiceAudio = a;
+                a.play().catch(() => speakNaturalFallback(text));
+              } else { speakNaturalFallback(text); }
+            })
+            .catch(() => speakNaturalFallback(text));
+          return;
+        }
+        // Tier 3: Smart natural browser voice fallback
+        speakNaturalFallback(text);
       }
 
       // --- 8 Creature Power Definitions (Episode 1 + Episode 2) ---
@@ -779,7 +846,7 @@
         if (activePower) {
           const pw = POWERS[activePower];
           showBanner(`⚡ ${pw.emoji} ACTIVATE ${pw.name.toUpperCase()}!`, pw.color);
-          speak(`Activate ${pw.name}!`);
+          speak(`Activate ${pw.name}!`, `activate_${powerId}`);
           spawnParticles(player.x + player.w / 2, player.y + player.h / 2, pw.color, 22);
         } else {
           showBanner('Creature Power Suit Deactivated', '#475569');
@@ -1256,7 +1323,7 @@
             updateBeltUI();
             const pw = POWERS[d.power];
             spawnParticles(d.x, d.y, pw.color, 26);
-            speak(`Creature Power Disc unlocked! ${pw.name}. ${pw.fact}`);
+            speak(`Creature Power Disc unlocked! ${pw.name}. ${pw.fact}`, `unlock_${d.power}`);
             openModal(`
               <div style="text-align:center">
                 <div class="disc-hero-badge" style="background:${pw.color}">${pw.emoji}</div>
@@ -1283,7 +1350,7 @@
           save.stars[curMission.id] = Math.max(save.stars[curMission.id] || 0, earned);
           persistSave();
           sfx.win();
-          speak(`Mission Complete! ${BRAND.hero1Name} and ${BRAND.hero2Name} rescued the ${curMission.rescueName}!`);
+          speak(`Mission Complete! ${BRAND.hero1Name} and ${BRAND.hero2Name} rescued the ${curMission.rescueName}!`, `complete_${curMission.id}`);
           spawnParticles(g.x, g.y, '#FDE047', 35);
           const curIdx = MISSIONS.findIndex(mm => mm.id === curMission.id);
           const nextIdx = (curIdx + 1) % MISSIONS.length;

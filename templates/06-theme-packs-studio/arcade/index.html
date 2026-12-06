@@ -139,16 +139,53 @@
         } catch {}
       }
 
-      function speakWord(txt, langCode = lang) {
+      const arcadeTtsCache = new Map();
+      let arcadeVoiceAudio = null;
+      function speakWordFallback(txt, langCode) {
         try {
           if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
             const u = new SpeechSynthesisUtterance(txt);
-            u.lang = LANG_BCP47[langCode] || 'en-US';
-            u.rate = 0.9;
+            const targetLang = LANG_BCP47[langCode] || 'en-US';
+            u.lang = targetLang;
+            const voices = window.speechSynthesis.getVoices() || [];
+            const langPrefix = targetLang.slice(0, 2).toLowerCase();
+            const best = voices.find(v => v.lang.toLowerCase().startsWith(langPrefix) && /Natural|Neural|Enhanced|Premium|Google/i.test(v.name))
+              || voices.find(v => v.lang.toLowerCase().startsWith(langPrefix));
+            if (best) u.voice = best;
+            u.rate = 0.92;
+            u.pitch = 1.0;
             window.speechSynthesis.speak(u);
           }
         } catch {}
+      }
+      function speakWord(txt, langCode = lang) {
+        if (!txt) return;
+        try {
+          if (arcadeVoiceAudio) { arcadeVoiceAudio.pause(); arcadeVoiceAudio = null; }
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch {}
+        const onHub = location.pathname.startsWith('/packs/') || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+        if (onHub && (!langCode || langCode === 'en')) {
+          const cached = arcadeTtsCache.get(txt);
+          if (cached) {
+            const a = new Audio(cached); a.volume = 0.94; arcadeVoiceAudio = a;
+            a.play().catch(() => speakWordFallback(txt, langCode));
+            return;
+          }
+          fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: txt, voice: 'af_heart', speed: 0.94 }) })
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(d => {
+              if (d && d.ok && d.audioDataUrl) {
+                arcadeTtsCache.set(txt, d.audioDataUrl);
+                const a = new Audio(d.audioDataUrl); a.volume = 0.94; arcadeVoiceAudio = a;
+                a.play().catch(() => speakWordFallback(txt, langCode));
+              } else { speakWordFallback(txt, langCode); }
+            })
+            .catch(() => speakWordFallback(txt, langCode));
+          return;
+        }
+        speakWordFallback(txt, langCode);
       }
 
       // GAME 1: SOUND & ANIMAL MEMORY MATCH (EN / ES / MANDARIN ZH / PORTUGUESE PT)

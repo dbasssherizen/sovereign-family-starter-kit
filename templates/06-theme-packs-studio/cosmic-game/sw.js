@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cosmic-explorers-pwa-v4';
+const CACHE_NAME = 'cosmic-explorers-pwa-v5';
 const ASSETS = [
   './',
   './index.html',

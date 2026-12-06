@@ -375,11 +375,49 @@
         if (!preferredVoice) pickWarmVoice();
         const u = new SpeechSynthesisUtterance(cleanText);
         if (preferredVoice) u.voice = preferredVoice;
-        u.rate = state.playMode === 'toddler' ? 0.88 : 0.96;
-        u.pitch = 1.02;
+        u.rate = state.playMode === 'toddler' ? 0.88 : 0.95;
+        u.pitch = 1.0;
         window.speechSynthesis.speak(u);
       }
     } catch {}
+  }
+
+  const hubTtsAudioCache = new Map();
+  function speakViaLocalKokoro(cleanText) {
+    const onHub = location.pathname.startsWith('/packs/') || location.pathname.startsWith('/kids/') || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+    if (!onHub || !cleanText) {
+      speakBrowserFallback(cleanText);
+      return;
+    }
+    const cached = hubTtsAudioCache.get(cleanText);
+    if (cached) {
+      const a = new Audio(cached);
+      a.volume = 0.94;
+      activeVoiceAudio = a;
+      a.onended = () => { if (activeVoiceAudio === a) activeVoiceAudio = null; };
+      a.play().catch(() => speakBrowserFallback(cleanText));
+      return;
+    }
+    const speed = state.playMode === 'toddler' ? 0.88 : 0.96;
+    fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: cleanText, voice: 'af_heart', speed })
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => {
+        if (d && d.ok && d.audioDataUrl && state.soundEnabled) {
+          hubTtsAudioCache.set(cleanText, d.audioDataUrl);
+          const a = new Audio(d.audioDataUrl);
+          a.volume = 0.94;
+          activeVoiceAudio = a;
+          a.onended = () => { if (activeVoiceAudio === a) activeVoiceAudio = null; };
+          a.play().catch(() => speakBrowserFallback(cleanText));
+        } else {
+          speakBrowserFallback(cleanText);
+        }
+      })
+      .catch(() => speakBrowserFallback(cleanText));
   }
 
   function speak(text, clipKey = null) {
@@ -410,7 +448,7 @@
         // Fall through to browser TTS
       }
     }
-    if (clean) speakBrowserFallback(clean);
+    if (clean) speakViaLocalKokoro(clean);
   }
 
   function getFoundList(packId, sceneId) {
