@@ -178,9 +178,10 @@
         stopArcadeVoice();
         const myGen = arcadeSpeechGen;
         const isEn = !langCode || langCode === 'en';
-        const resolvedKey = clipKey || (isEn ? ARCADE_CLIP_MAP[String(txt).toLowerCase().replace(/[^a-z ]/g, '').trim()] : null);
-        if (isEn && resolvedKey) {
-          const a = new Audio(`../audio/arcade/${resolvedKey}.mp3`);
+        const resolvedKey = clipKey || ARCADE_CLIP_MAP[String(txt).toLowerCase().replace(/[^a-z ]/g, '').trim()];
+        if (resolvedKey) {
+          const clipUrl = isEn ? `../audio/arcade/${resolvedKey}.mp3` : `../audio/arcade/${langCode}/${resolvedKey}.mp3`;
+          const a = new Audio(clipUrl);
           a.volume = 0.94; arcadeVoiceAudio = a;
           let fb = false;
           const failOnce = () => { if (fb || myGen !== arcadeSpeechGen) return; fb = true; if (arcadeVoiceAudio === a) arcadeVoiceAudio = null; speakWordFallback(txt, langCode, myGen); };
@@ -261,11 +262,12 @@
             b.type = 'button';
             b.className = `mem-card${card.open ? ' open' : ''}${card.matched ? ' matched' : ''}`;
             b.innerHTML = card.open || card.matched ? `<span>${card.icon}</span><span class="mem-word">${label}</span>${sub}` : '<span>🌿</span>';
+            const clipKey = card.en.toLowerCase().replace(/[^a-z]+/g, '_');
             b.onclick = () => {
               if (card.open || card.matched || picked.length >= 2) return;
               card.open = true;
               chime(card.uid);
-              speakWord(spoken, lang);
+              speakWord(spoken, lang, clipKey);
               picked.push(card);
               draw();
               if (picked.length === 2) {

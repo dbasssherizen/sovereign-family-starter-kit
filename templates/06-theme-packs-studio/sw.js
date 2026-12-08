@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sovereign-theme-packs-v7';
+const CACHE_NAME = 'sovereign-theme-packs-v8';
 const ASSETS = [
   './',
   './index.html',

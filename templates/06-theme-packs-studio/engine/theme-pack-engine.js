@@ -512,7 +512,7 @@
     return `./audio/packs/${packId}/${key}.mp3`;
   }
 
-  function speak(text, clipKey = null) {
+  function speak(text, clipKey = null, onEnded = null) {
     if (!state.soundEnabled) return;
     const clean = personal(text).trim();
     if (!clean && !clipKey) return;
@@ -535,6 +535,7 @@
         };
         audio.onended = () => {
           if (activeVoiceAudio === audio) activeVoiceAudio = null;
+          if (onEnded && myGen === speechGen) onEnded();
         };
         audio.onerror = failOnce;
         audio.play().catch(failOnce);
@@ -1127,6 +1128,25 @@
       playTone(4);
       speak(`${ch.heading}. ${ch.text}`, packClip(pack.id, `chapter_${state.chapterIndex}`));
     });
+    const wholeBtn = document.createElement('button');
+    wholeBtn.type = 'button';
+    wholeBtn.className = 'btn-soft';
+    wholeBtn.textContent = '📖 Read Whole Story';
+    wholeBtn.addEventListener('click', () => {
+      playTone(5);
+      const playChapterFrom = (ci) => {
+        if (ci >= pack.story.chapters.length) return;
+        state.chapterIndex = ci;
+        renderWorkspace();
+        const curCh = pack.story.chapters[ci];
+        speak(`${curCh.heading}. ${curCh.text}`, packClip(pack.id, `chapter_${ci}`), () => {
+          if (ci + 1 < pack.story.chapters.length) {
+            window.setTimeout(() => playChapterFrom(ci + 1), 450);
+          }
+        });
+      };
+      playChapterFrom(state.chapterIndex);
+    });
     const stopBtn = document.createElement('button');
     stopBtn.type = 'button';
     stopBtn.textContent = tUI('pause_voice');
@@ -1147,7 +1167,7 @@
       state.chapterIndex = (state.chapterIndex + 1) % pack.story.chapters.length;
       renderWorkspace();
     });
-    controls.append(readBtn, stopBtn, prevBtn, nextBtn);
+    controls.append(readBtn, wholeBtn, stopBtn, prevBtn, nextBtn);
     card.append(title, body, controls);
 
     // Local Family Voice-Note Keepsake Recorder (100% in-browser, zero cloud upload)
