@@ -394,14 +394,19 @@
         pickNaturalVoice();
         window.speechSynthesis.onvoiceschanged = pickNaturalVoice;
       }
+      let voiceGen = 0;
       function stopActiveVoice() {
+        voiceGen += 1;
         try {
-          if (activeVoiceAudio) { activeVoiceAudio.pause(); activeVoiceAudio.currentTime = 0; activeVoiceAudio = null; }
+          if (activeVoiceAudio) {
+            activeVoiceAudio.onended = null; activeVoiceAudio.onerror = null;
+            activeVoiceAudio.pause(); activeVoiceAudio.currentTime = 0; activeVoiceAudio = null;
+          }
           if (window.speechSynthesis) window.speechSynthesis.cancel();
         } catch (e) {}
       }
-      function speakNaturalFallback(text) {
-        if (!window.speechSynthesis || !text) return;
+      function speakNaturalFallback(text, myGen) {
+        if (myGen !== voiceGen || muted || hiddenByHub || !window.speechSynthesis || !text) return;
         try {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(text);
@@ -415,41 +420,44 @@
       function speak(text, clipKey) {
         if (muted || hiddenByHub) return;
         stopActiveVoice();
-        // Tier 1: Instant offline studio-grade Kokoro-82M narration clip
+        const myGen = voiceGen;
         if (clipKey) {
           try {
             const audio = new Audio(`./audio/voice/${clipKey}.mp3`);
             audio.volume = 0.95;
             activeVoiceAudio = audio;
+            let fb = false;
+            const failOnce = () => { if (fb || myGen !== voiceGen) return; fb = true; if (activeVoiceAudio === audio) activeVoiceAudio = null; speakNaturalFallback(text, myGen); };
             audio.onended = () => { if (activeVoiceAudio === audio) activeVoiceAudio = null; };
-            audio.onerror = () => { if (activeVoiceAudio === audio) activeVoiceAudio = null; speakNaturalFallback(text); };
-            audio.play().catch(() => { if (activeVoiceAudio === audio) activeVoiceAudio = null; speakNaturalFallback(text); });
+            audio.onerror = failOnce;
+            audio.play().catch(failOnce);
             return;
           } catch (e) {}
         }
-        // Tier 2: Live local Kokoro-82M neural TTS when hosted on Sovereign Hub
         const onHub = location.pathname.startsWith('/kids/') || location.pathname.startsWith('/packs/') || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
         if (onHub && text) {
           const cached = hubTtsCache.get(text);
           if (cached) {
             const a = new Audio(cached); a.volume = 0.95; activeVoiceAudio = a;
-            a.play().catch(() => speakNaturalFallback(text));
+            a.onended = () => { if (activeVoiceAudio === a) activeVoiceAudio = null; };
+            a.play().catch(() => speakNaturalFallback(text, myGen));
             return;
           }
           fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: 'af_heart', speed: 0.96 }) })
             .then(r => r.ok ? r.json() : Promise.reject())
             .then(d => {
-              if (d && d.ok && d.audioDataUrl && !muted && !hiddenByHub) {
+              if (myGen !== voiceGen || muted || hiddenByHub) return;
+              if (d && d.ok && d.audioDataUrl) {
                 hubTtsCache.set(text, d.audioDataUrl);
                 const a = new Audio(d.audioDataUrl); a.volume = 0.95; activeVoiceAudio = a;
-                a.play().catch(() => speakNaturalFallback(text));
-              } else { speakNaturalFallback(text); }
+                a.onended = () => { if (activeVoiceAudio === a) activeVoiceAudio = null; };
+                a.play().catch(() => speakNaturalFallback(text, myGen));
+              } else { speakNaturalFallback(text, myGen); }
             })
-            .catch(() => speakNaturalFallback(text));
+            .catch(() => speakNaturalFallback(text, myGen));
           return;
         }
-        // Tier 3: Smart natural browser voice fallback
-        speakNaturalFallback(text);
+        speakNaturalFallback(text, myGen);
       }
 
       // --- 8 Creature Power Definitions (Episode 1 + Episode 2) ---

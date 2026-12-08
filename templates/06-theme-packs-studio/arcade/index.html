@@ -132,16 +132,30 @@
         try { localStorage.setItem('arcade_stars_v1', String(stars)); } catch {}
         document.getElementById('star-counter').textContent = `⭐ ${stars} Stars`;
         [0, 2, 4, 5].forEach((n, idx) => setTimeout(() => chime(n, 0.42), idx * 80));
-        try {
-          const a = new Audio('../audio/spotted.mp3');
-          a.volume = 0.9;
-          a.play().catch(() => {});
-        } catch {}
       }
 
       const arcadeTtsCache = new Map();
       let arcadeVoiceAudio = null;
-      function speakWordFallback(txt, langCode) {
+      let arcadeSpeechGen = 0;
+      const ARCADE_CLIP_MAP = {
+        'octopus': 'octopus', 'monarch': 'monarch', 'snowy owl': 'snowy_owl',
+        'sea turtle': 'sea_turtle', 'rocket': 'rocket', 'dino': 'dino',
+        'cat': 'cat', 'hat': 'hat', 'bat': 'bat', 'star': 'star', 'car': 'car', 'jar': 'jar',
+        'sun': 'sun', 'fun': 'fun', 'run': 'run', 'dog': 'dog', 'frog': 'frog', 'log': 'log',
+        'bug': 'bug', 'rug': 'rug', 'mug': 'mug', 'cake': 'cake', 'lake': 'lake', 'snake': 'snake',
+      };
+      function stopArcadeVoice() {
+        arcadeSpeechGen += 1;
+        try {
+          if (arcadeVoiceAudio) {
+            arcadeVoiceAudio.onended = null; arcadeVoiceAudio.onerror = null;
+            arcadeVoiceAudio.pause(); arcadeVoiceAudio.currentTime = 0; arcadeVoiceAudio = null;
+          }
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch {}
+      }
+      function speakWordFallback(txt, langCode, myGen) {
+        if (myGen !== arcadeSpeechGen || !txt) return;
         try {
           if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
@@ -159,33 +173,46 @@
           }
         } catch {}
       }
-      function speakWord(txt, langCode = lang) {
+      function speakWord(txt, langCode = lang, clipKey = null) {
         if (!txt) return;
-        try {
-          if (arcadeVoiceAudio) { arcadeVoiceAudio.pause(); arcadeVoiceAudio = null; }
-          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        } catch {}
+        stopArcadeVoice();
+        const myGen = arcadeSpeechGen;
+        const isEn = !langCode || langCode === 'en';
+        const resolvedKey = clipKey || (isEn ? ARCADE_CLIP_MAP[String(txt).toLowerCase().replace(/[^a-z ]/g, '').trim()] : null);
+        if (isEn && resolvedKey) {
+          const a = new Audio(`../audio/arcade/${resolvedKey}.mp3`);
+          a.volume = 0.94; arcadeVoiceAudio = a;
+          let fb = false;
+          const failOnce = () => { if (fb || myGen !== arcadeSpeechGen) return; fb = true; if (arcadeVoiceAudio === a) arcadeVoiceAudio = null; speakWordFallback(txt, langCode, myGen); };
+          a.onended = () => { if (arcadeVoiceAudio === a) arcadeVoiceAudio = null; };
+          a.onerror = failOnce;
+          a.play().catch(failOnce);
+          return;
+        }
         const onHub = location.pathname.startsWith('/packs/') || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
-        if (onHub && (!langCode || langCode === 'en')) {
+        if (onHub && isEn) {
           const cached = arcadeTtsCache.get(txt);
           if (cached) {
             const a = new Audio(cached); a.volume = 0.94; arcadeVoiceAudio = a;
-            a.play().catch(() => speakWordFallback(txt, langCode));
+            a.onended = () => { if (arcadeVoiceAudio === a) arcadeVoiceAudio = null; };
+            a.play().catch(() => speakWordFallback(txt, langCode, myGen));
             return;
           }
           fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: txt, voice: 'af_heart', speed: 0.94 }) })
             .then(r => r.ok ? r.json() : Promise.reject())
             .then(d => {
+              if (myGen !== arcadeSpeechGen) return;
               if (d && d.ok && d.audioDataUrl) {
                 arcadeTtsCache.set(txt, d.audioDataUrl);
                 const a = new Audio(d.audioDataUrl); a.volume = 0.94; arcadeVoiceAudio = a;
-                a.play().catch(() => speakWordFallback(txt, langCode));
-              } else { speakWordFallback(txt, langCode); }
+                a.onended = () => { if (arcadeVoiceAudio === a) arcadeVoiceAudio = null; };
+                a.play().catch(() => speakWordFallback(txt, langCode, myGen));
+              } else { speakWordFallback(txt, langCode, myGen); }
             })
-            .catch(() => speakWordFallback(txt, langCode));
+            .catch(() => speakWordFallback(txt, langCode, myGen));
           return;
         }
-        speakWordFallback(txt, langCode);
+        speakWordFallback(txt, langCode, myGen);
       }
 
       // GAME 1: SOUND & ANIMAL MEMORY MATCH (EN / ES / MANDARIN ZH / PORTUGUESE PT)
@@ -295,7 +322,7 @@
             root.querySelector('#rimes').appendChild(b);
           });
           root.querySelector('#btn-launch-word').onclick = () => {
-            speakWord(`${onset}... ${rime}... ${word}!`);
+            speakWord(`${onset}... ${rime}... ${word}!`, 'en', word.toLowerCase());
             if (isReal) {
               fuel = (fuel + 1) % 5;
               celebrate();

@@ -124,31 +124,90 @@
   const CUSTOM_PACKS_KEY = 'sovereign_custom_theme_packs_v1';
   let hubCustomPacks = [];
 
+  const UI_I18N = {
+    en: {
+      tab_ispy: '🔍 I Spy', tab_powers: '⚡ Powers', tab_story: '📖 Storybook', tab_print: '🖨️ Printables',
+      hear_clue: '🔊 Hear Clue', show_glow: '💡 Gentle Glow', hide_glow: '💡 Hide Glow',
+      read_aloud: '🔊 Read Aloud', pause_voice: '⏹ Pause Voice', prev: '⬅ Previous', next: 'Next ➡',
+      all_packs: '⬅ All Packs',
+    },
+    es: {
+      tab_ispy: '🔍 Veo Veo', tab_powers: '⚡ Poderes', tab_story: '📖 Cuento', tab_print: '🖨️ Imprimir',
+      hear_clue: '🔊 Escuchar Pista', show_glow: '💡 Brillo Suave', hide_glow: '💡 Ocultar Brillo',
+      read_aloud: '🔊 Leer en Voz Alta', pause_voice: '⏹ Pausar Voz', prev: '⬅ Anterior', next: 'Siguiente ➡',
+      all_packs: '⬅ Todos los Packs',
+    },
+    zh: {
+      tab_ispy: '🔍 找一找', tab_powers: '⚡ 超能力', tab_story: '📖 绘本故事', tab_print: '🖨️ 打印卡片',
+      hear_clue: '🔊 听线索', show_glow: '💡 柔和提示', hide_glow: '💡 隐藏提示',
+      read_aloud: '🔊 朗读故事', pause_voice: '⏹ 暂停语音', prev: '⬅ 上一章', next: '下一章 ➡',
+      all_packs: '⬅ 全部主题',
+    },
+    pt: {
+      tab_ispy: '🔍 Achar', tab_powers: '⚡ Poderes', tab_story: '📖 História', tab_print: '🖨️ Imprimir',
+      hear_clue: '🔊 Ouvir Pista', show_glow: '💡 Brilho Suave', hide_glow: '💡 Ocultar Brilho',
+      read_aloud: '🔊 Ler em Voz Alta', pause_voice: '⏹ Pausar Voz', prev: '⬅ Anterior', next: 'Próximo ➡',
+      all_packs: '⬅ Todos os Pacotes',
+    },
+  };
+  function tUI(key) {
+    return (UI_I18N[state.lang] && UI_I18N[state.lang][key]) || UI_I18N.en[key] || key;
+  }
+
   const BILINGUAL_WORDS = {
     octopus: { es: 'El Pulpo', zh: '章鱼 (Zhāngyú)', pt: 'O Polvo' },
+    parrotfish: { es: 'El Pez Loro', zh: '鹦嘴鱼 (Yīngzuǐyú)', pt: 'O Peixe-Papagaio' },
+    manta: { es: 'La Mantarraya', zh: '蝠鲼 (Fúfèn)', pt: 'A Raia-Manta' },
     turtle: { es: 'La Tortuga', zh: '海龟 (Hǎiguī)', pt: 'A Tartaruga' },
+    seal: { es: 'La Foca', zh: '海豹 (Hǎibào)', pt: 'A Foca' },
+    fish: { es: 'El Pez', zh: '小鱼 (Xiǎoyú)', pt: 'O Peixe' },
     whale: { es: 'La Ballena', zh: '鲸鱼 (Jīngyú)', pt: 'A Baleia' },
     dolphin: { es: 'El Delfín', zh: '海豚 (Hǎitún)', pt: 'O Golfinho' },
-    jellyfish: { es: 'La Medusa', zh: '水母 (Shuǐmǔ)', pt: 'A Água-Viva' },
-    shark: { es: 'El Tiburón', zh: '鲨鱼 (Shāyú)', pt: 'O Tubarão' },
-    crab: { es: 'El Cangrejo', zh: '螃蟹 (Pángxiè)', pt: 'O Caranguejo' },
-    starfish: { es: 'La Estrella de Mar', zh: '海星 (Hǎixīng)', pt: 'A Estrela-do-Mar' },
     owl: { es: 'El Búho', zh: '猫头鹰 (Māotóuyīng)', pt: 'A Coruja' },
     monarch: { es: 'La Mariposa Monarca', zh: '帝王蝶 (Dìwángdié)', pt: 'Borboleta-Monarca' },
     butterfly: { es: 'La Mariposa', zh: '蝴蝶 (Húdié)', pt: 'A Borboleta' },
-    fox: { es: 'El Zorro', zh: '狐狸 (Húli)', pt: 'A Raposa' },
-    bear: { es: 'El Oso', zh: '熊 (Xióng)', pt: 'O Urso' },
-    rocket: { es: 'El Cohete', zh: '火箭 (Huǒjiàn)', pt: 'O Foguete' },
-    rover: { es: 'El Explorador', zh: '探测车 (Tàncèchē)', pt: 'O Explorador' },
+    grasshopper: { es: 'El Saltamontes', zh: '蚱蜢 (Zhàměng)', pt: 'O Gafanhoto' },
+    robin: { es: 'El Petirrojo', zh: '知更鸟 (Zhīgēngniǎo)', pt: 'O Pisco-de-Peito-Ruivo' },
+    fern: { es: 'El Helecho', zh: '蕨类植物 (Juélèi)', pt: 'A Samambaia' },
+    rover: { es: 'El Explorador de Marte', zh: '火星车 (Huǒxīngchē)', pt: 'O Rover de Marte' },
+    helicopter: { es: 'El Helicóptero', zh: '直升机 (Zhíshēngjī)', pt: 'O Helicóptero' },
+    rock: { es: 'El Meteorito', zh: '陨石 (Yǔnshí)', pt: 'O Meteorito' },
     saturn: { es: 'Saturno', zh: '土星 (Tǔxīng)', pt: 'Saturno' },
-    mars: { es: 'Marte', zh: '火星 (Huǒxīng)', pt: 'Marte' },
-    bridge: { es: 'El Puente', zh: '桥 (Qiáo)', pt: 'A Ponte' },
-    bee: { es: 'La Abeja', zh: '蜜蜂 (Mìfēng)', pt: 'A Abelha' },
-    flower: { es: 'La Flor', zh: '花 (Huā)', pt: 'A Flor' },
-    firefly: { es: 'La Luciérnaga', zh: '萤火虫 (Yínghuǒchóng)', pt: 'O Vaga-Lume' },
-    cabin: { es: 'La Cabaña', zh: '小木屋 (Xiǎomùwū)', pt: 'A Cabana' },
+    voyager: { es: 'La Sonda Voyager', zh: '旅行者探测器 (Lǚxíngzhě)', pt: 'A Sonda Voyager' },
+    moon: { es: 'La Luna Helada', zh: '冰月 (Bīngyuè)', pt: 'A Lua Gelada' },
+    brachiosaurus: { es: 'El Braquiosaurio', zh: '腕龙 (Wànlóng)', pt: 'O Braquiossauro' },
+    't-rex': { es: 'El Tiranosaurio', zh: '霸王龙 (Bàwánglóng)', pt: 'O Tiranossauro' },
+    nest: { es: 'El Nido de Dinosaurio', zh: '恐龙蛋窝 (Kǒnglóngwō)', pt: 'O Ninho de Dinossauro' },
+    mammoth: { es: 'El Mamut Lanudo', zh: '猛犸象 (Měngmǎxiàng)', pt: 'O Mamute Lanoso' },
+    fossil: { es: 'El Fósil Espiral', zh: '菊石化石 (Júshí)', pt: 'O Fóssil Espiral' },
+    bridge: { es: 'El Puente de Arco', zh: '拱桥 (Gǒngqiáo)', pt: 'A Ponte em Arco' },
+    crane: { es: 'La Grúa de Polea', zh: '滑轮起重机 (Huálún)', pt: 'O Guindaste' },
+    wind: { es: 'La Turbina Eólica', zh: '风力涡轮机 (Fēnglì)', pt: 'A Turbina Eólica' },
+    djembe: { es: 'El Tambor Djembe', zh: '非洲手鼓 (Shǒugǔ)', pt: 'O Tambor Djembê' },
+    trumpet: { es: 'La Trompeta de Jazz', zh: '爵士小号 (Xiǎohào)', pt: 'O Trompete de Jazz' },
+    fiddle: { es: 'El Violín Folclórico', zh: '民间小提琴 (Xiǎotíqín)', pt: 'O Violino Folclórico' },
+    bumblebee: { es: 'El Abejorro', zh: '大黄蜂 (Dàhuángfēng)', pt: 'A Mamangaba' },
+    sprout: { es: 'El Brote de Frijol', zh: '小豆芽 (Dòuyá)', pt: 'O Broto de Feijão' },
+    earthworm: { es: 'La Lombriz de Tierra', zh: '蚯蚓 (Qiūyǐn)', pt: 'A Minhoca' },
+    firehouse: { es: 'Los Bomberos', zh: '消防员 (Xiāofángyuán)', pt: 'Os Bombeiros' },
+    librarian: { es: 'La Bibliotecaria', zh: '图书管理员 (Túshūguǎn)', pt: 'A Bibliotecária' },
     train: { es: 'El Tren', zh: '火车 (Huǒchē)', pt: 'O Trem' },
-    cloud: { es: 'La Nube', zh: '云 (Yún)', pt: 'A Nuvem' },
+    anansi: { es: 'La Telaraña de Anansi', zh: '阿南西的蜘蛛网 (Zhīzhūwǎng)', pt: 'A Teia de Anansi' },
+    peach: { es: 'El Durazno Gigante', zh: '大桃子 (Dàtáozi)', pt: 'O Pêssego Gigante' },
+    coyote: { es: 'El Coyote y las Estrellas', zh: '郊狼的星空毯 (Xīngkōng)', pt: 'O Coiote das Estrelas' },
+    measurer: { es: 'La Taza Medidora', zh: '量杯 (Liángbēi)', pt: 'O Copo Medidor' },
+    bowl: { es: 'El Tazón Efervescente', zh: '泡泡碗 (Pàopàowǎn)', pt: 'A Tigela Borbulhante' },
+    muffin: { es: 'Los Panquecitos', zh: '浆果松饼 (Sōngbǐng)', pt: 'Os Bolinhos' },
+    cloud: { es: 'La Nube', zh: '云朵 (Yúnduǒ)', pt: 'A Nuvem' },
+    airplane: { es: 'El Ala del Avión', zh: '飞机机翼 (Fēijī)', pt: 'A Asa do Avião' },
+    rainbow: { es: 'El Arcoíris', zh: '彩虹 (Cǎihóng)', pt: 'O Arco-Íris' },
+    tractor: { es: 'El Tractor', zh: '拖拉机 (Tuōlājī)', pt: 'O Trator' },
+    hawk: { es: 'El Halcón', zh: '老鹰 (Lǎoyīng)', pt: 'O Falcão' },
+    firefly: { es: 'La Luciérnaga', zh: '萤火虫 (Yínghuǒchóng)', pt: 'O Vaga-Lume' },
+    fox: { es: 'El Zorro Dormido', zh: '小狐狸 (Xiǎohúli)', pt: 'A Raposa Dormindo' },
+    cabin: { es: 'La Cabaña', zh: '小木屋 (Xiǎomùwū)', pt: 'A Cabana' },
+    deer: { es: 'El Venado', zh: '小鹿 (Xiǎolù)', pt: 'O Cervo' },
+    'north star': { es: 'La Estrella Polar', zh: '北极星 (Běijíxīng)', pt: 'A Estrela Polar' },
     dino: { es: 'El Dinosaurio', zh: '恐龙 (Kǒnglóng)', pt: 'O Dinossauro' },
   };
 
@@ -358,9 +417,14 @@
     } catch {}
   }
 
+  let speechGen = 0;
+
   function stopSpeech() {
+    speechGen += 1;
     try {
       if (activeVoiceAudio) {
+        activeVoiceAudio.onended = null;
+        activeVoiceAudio.onerror = null;
         activeVoiceAudio.pause();
         activeVoiceAudio.currentTime = 0;
         activeVoiceAudio = null;
@@ -369,9 +433,11 @@
     } catch {}
   }
 
-  function speakBrowserFallback(cleanText) {
+  function speakBrowserFallback(cleanText, myGen) {
+    if (myGen !== speechGen || !state.soundEnabled || !cleanText) return;
     try {
       if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
         if (!preferredVoice) pickWarmVoice();
         const u = new SpeechSynthesisUtterance(cleanText);
         if (preferredVoice) u.voice = preferredVoice;
@@ -383,10 +449,11 @@
   }
 
   const hubTtsAudioCache = new Map();
-  function speakViaLocalKokoro(cleanText) {
+  function speakViaLocalKokoro(cleanText, myGen) {
+    if (myGen !== speechGen || !state.soundEnabled || !cleanText) return;
     const onHub = location.pathname.startsWith('/packs/') || location.pathname.startsWith('/kids/') || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
-    if (!onHub || !cleanText) {
-      speakBrowserFallback(cleanText);
+    if (!onHub) {
+      speakBrowserFallback(cleanText, myGen);
       return;
     }
     const cached = hubTtsAudioCache.get(cleanText);
@@ -394,8 +461,16 @@
       const a = new Audio(cached);
       a.volume = 0.94;
       activeVoiceAudio = a;
+      let fellBack = false;
+      const failOnce = () => {
+        if (fellBack || myGen !== speechGen) return;
+        fellBack = true;
+        if (activeVoiceAudio === a) activeVoiceAudio = null;
+        speakBrowserFallback(cleanText, myGen);
+      };
       a.onended = () => { if (activeVoiceAudio === a) activeVoiceAudio = null; };
-      a.play().catch(() => speakBrowserFallback(cleanText));
+      a.onerror = failOnce;
+      a.play().catch(failOnce);
       return;
     }
     const speed = state.playMode === 'toddler' ? 0.88 : 0.96;
@@ -406,18 +481,27 @@
     })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => {
-        if (d && d.ok && d.audioDataUrl && state.soundEnabled) {
+        if (myGen !== speechGen || !state.soundEnabled) return;
+        if (d && d.ok && d.audioDataUrl) {
           hubTtsAudioCache.set(cleanText, d.audioDataUrl);
           const a = new Audio(d.audioDataUrl);
           a.volume = 0.94;
           activeVoiceAudio = a;
+          let fellBack = false;
+          const failOnce = () => {
+            if (fellBack || myGen !== speechGen) return;
+            fellBack = true;
+            if (activeVoiceAudio === a) activeVoiceAudio = null;
+            speakBrowserFallback(cleanText, myGen);
+          };
           a.onended = () => { if (activeVoiceAudio === a) activeVoiceAudio = null; };
-          a.play().catch(() => speakBrowserFallback(cleanText));
+          a.onerror = failOnce;
+          a.play().catch(failOnce);
         } else {
-          speakBrowserFallback(cleanText);
+          speakBrowserFallback(cleanText, myGen);
         }
       })
-      .catch(() => speakBrowserFallback(cleanText));
+      .catch(() => speakBrowserFallback(cleanText, myGen));
   }
 
   function slugAudio(s) {
@@ -433,6 +517,7 @@
     const clean = personal(text).trim();
     if (!clean && !clipKey) return;
     stopSpeech();
+    const myGen = speechGen;
 
     // Studio-First Playback: always prefer warm pre-baked Kokoro-82M af_heart MP3 clips!
     const src = clipKey ? (clipKey.startsWith('./') ? clipKey : STUDIO_AUDIO_CLIPS[clipKey]) : null;
@@ -441,22 +526,24 @@
         const audio = new Audio(src);
         audio.volume = 0.94;
         activeVoiceAudio = audio;
+        let fellBack = false;
+        const failOnce = () => {
+          if (fellBack || myGen !== speechGen) return;
+          fellBack = true;
+          if (activeVoiceAudio === audio) activeVoiceAudio = null;
+          if (clean) speakViaLocalKokoro(clean, myGen);
+        };
         audio.onended = () => {
           if (activeVoiceAudio === audio) activeVoiceAudio = null;
         };
-        audio.onerror = () => {
-          if (activeVoiceAudio === audio) activeVoiceAudio = null;
-          if (clean) speakBrowserFallback(clean);
-        };
-        audio.play().catch(() => {
-          if (clean) speakBrowserFallback(clean);
-        });
+        audio.onerror = failOnce;
+        audio.play().catch(failOnce);
         return;
       } catch {
-        // Fall through to browser TTS
+        // Fall through cleanly
       }
     }
-    if (clean) speakViaLocalKokoro(clean);
+    if (clean) speakViaLocalKokoro(clean, myGen);
   }
 
   function getFoundList(packId, sceneId) {
@@ -746,7 +833,7 @@
     clueBtn.type = 'button';
     clueBtn.id = 'btn-pack-clue';
     clueBtn.className = 'btn-soft';
-    clueBtn.textContent = '🔊 Hear Clue';
+    clueBtn.textContent = tUI('hear_clue');
     clueBtn.addEventListener('click', () => {
       playTone(4);
       promptBar.classList.add('pulse');
@@ -764,7 +851,7 @@
     glowBtn.type = 'button';
     glowBtn.id = 'btn-pack-glow';
     glowBtn.setAttribute('aria-pressed', String(Boolean(activeTarget && state.showHint)));
-    glowBtn.textContent = activeTarget && state.showHint ? '💡 Hide Glow' : '💡 Gentle Glow';
+    glowBtn.textContent = activeTarget && state.showHint ? tUI('hide_glow') : tUI('show_glow');
     glowBtn.addEventListener('click', () => {
       if (activeTarget) {
         state.showHint = !state.showHint;
@@ -869,14 +956,15 @@
         advanceCoopTurn();
         saveState();
         const done = scene.targets.every((t) => found.includes(t.id));
+        const hitClip = packClip(pack.id, `fact_${state.sceneIndex}_${slugAudio(hit.id || hit.label)}`);
         if (done) {
           playCelebrationChord();
           showToast(`🌟 Scene Complete! Every friend spotted in ${scene.title}!`);
-          speak(`Hooray ${personal('{CREW}')}! You spotted everyone in ${scene.title}!`, 'scene_complete');
+          speak(`Awesome! You spotted ${hit.label}! ${hit.fact || ''}`, hitClip);
         } else {
           playTone(found.length + 3);
           showToast(`⭐ Spotted ${hit.icon} ${hit.label}!`);
-          speak(`Awesome! You spotted ${hit.label}! ${hit.fact || ''}`, packClip(pack.id, `fact_${state.sceneIndex}_${slugAudio(hit.id || hit.label)}`));
+          speak(`Awesome! You spotted ${hit.label}! ${hit.fact || ''}`, hitClip);
         }
         renderWorkspace();
         return;
@@ -892,7 +980,7 @@
       if (cur) {
         state.showHint = true;
         playTone(1);
-        speak(`Good try! Look near the gentle glow to spot ${cur.label}!`, 'try_again');
+        speak(cur.hint, packClip(pack.id, `hint_${state.sceneIndex}_${slugAudio(cur.id || cur.label)}`));
         renderWorkspace();
       }
     };
@@ -917,7 +1005,7 @@
       chip.className = `ispy-chip${isFound ? ' found' : ''}${isCurrent ? ' active' : ''}`;
       chip.dataset.targetId = t.id;
       chip.setAttribute('aria-pressed', String(isCurrent));
-      chip.textContent = isFound ? `✓ ${t.icon} ${t.label}` : `${t.icon} ${t.label}`;
+      const dispLbl = bilingualLabel(t.label); chip.textContent = isFound ? `✓ ${t.icon} ${dispLbl}` : `${t.icon} ${dispLbl}`;
       chip.addEventListener('click', () => {
         const tid = slugAudio(t.id || t.label);
         if (isFound) {
@@ -1034,18 +1122,18 @@
     const readBtn = document.createElement('button');
     readBtn.type = 'button';
     readBtn.className = 'btn-primary';
-    readBtn.textContent = '🔊 Read Aloud';
+    readBtn.textContent = tUI('read_aloud');
     readBtn.addEventListener('click', () => {
       playTone(4);
       speak(`${ch.heading}. ${ch.text}`, packClip(pack.id, `chapter_${state.chapterIndex}`));
     });
     const stopBtn = document.createElement('button');
     stopBtn.type = 'button';
-    stopBtn.textContent = '⏹ Pause Voice';
+    stopBtn.textContent = tUI('pause_voice');
     stopBtn.addEventListener('click', () => stopSpeech());
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
-    prevBtn.textContent = '⬅ Previous';
+    prevBtn.textContent = tUI('prev');
     prevBtn.addEventListener('click', () => {
       stopSpeech();
       state.chapterIndex = (state.chapterIndex - 1 + pack.story.chapters.length) % pack.story.chapters.length;
