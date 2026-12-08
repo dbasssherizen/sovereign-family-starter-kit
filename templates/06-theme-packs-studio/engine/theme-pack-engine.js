@@ -420,6 +420,14 @@
       .catch(() => speakBrowserFallback(cleanText));
   }
 
+  function slugAudio(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+  }
+
+  function packClip(packId, key) {
+    return `./audio/packs/${packId}/${key}.mp3`;
+  }
+
   function speak(text, clipKey = null) {
     if (!state.soundEnabled) return;
     const clean = personal(text).trim();
@@ -427,7 +435,7 @@
     stopSpeech();
 
     // Studio-First Playback: always prefer warm pre-baked Kokoro-82M af_heart MP3 clips!
-    const src = clipKey && STUDIO_AUDIO_CLIPS[clipKey];
+    const src = clipKey ? (clipKey.startsWith('./') ? clipKey : STUDIO_AUDIO_CLIPS[clipKey]) : null;
     if (src) {
       try {
         const audio = new Audio(src);
@@ -744,10 +752,11 @@
       promptBar.classList.add('pulse');
       window.setTimeout(() => promptBar.classList.remove('pulse'), 400);
       if (activeTarget) {
-        speak(activeTarget.hint);
+        const tid = slugAudio(activeTarget.id || activeTarget.label);
+        speak(activeTarget.hint, packClip(pack.id, `hint_${state.sceneIndex}_${tid}`));
         announce(personal(activeTarget.hint));
       } else {
-        speak(`Hooray ${personal('{CREW}')}! You spotted every single item in ${scene.title}!`);
+        speak(`Hooray ${personal('{CREW}')}! You spotted every single item in ${scene.title}!`, 'scene_complete');
       }
     });
 
@@ -867,7 +876,7 @@
         } else {
           playTone(found.length + 3);
           showToast(`⭐ Spotted ${hit.icon} ${hit.label}!`);
-          speak(`Awesome! You spotted ${hit.label}! ${hit.fact || ''}`, 'spotted');
+          speak(`Awesome! You spotted ${hit.label}! ${hit.fact || ''}`, packClip(pack.id, `fact_${state.sceneIndex}_${slugAudio(hit.id || hit.label)}`));
         }
         renderWorkspace();
         return;
@@ -876,7 +885,7 @@
       const already = scene.targets.find((t) => found.includes(t.id) && near(t));
       if (already) {
         playTone(6);
-        speak(`You already spotted ${already.label}! ${already.fact || ''}`, 'already_found');
+        speak(`You already spotted ${already.label}! ${already.fact || ''}`, packClip(pack.id, `fact_${state.sceneIndex}_${slugAudio(already.id || already.label)}`));
         return;
       }
 
@@ -910,13 +919,14 @@
       chip.setAttribute('aria-pressed', String(isCurrent));
       chip.textContent = isFound ? `✓ ${t.icon} ${t.label}` : `${t.icon} ${t.label}`;
       chip.addEventListener('click', () => {
+        const tid = slugAudio(t.id || t.label);
         if (isFound) {
           playTone(6);
-          speak(`Already spotted ${t.label}! ${t.fact || ''}`);
+          speak(`Already spotted ${t.label}! ${t.fact || ''}`, packClip(pack.id, `fact_${state.sceneIndex}_${tid}`));
         } else {
           state.selectedTargetId = t.id;
           playTone(4);
-          speak(t.hint);
+          speak(t.hint, packClip(pack.id, `hint_${state.sceneIndex}_${tid}`));
           renderWorkspace();
         }
       });
@@ -957,14 +967,15 @@
           saveState();
         }
         advanceCoopTurn();
+        const pClip = packClip(pack.id, `power_${slugAudio(pw.id || pw.name)}`);
         if (isNew && stamps.length === pack.powers.length) {
           playCelebrationChord();
           showToast(`🏆 All ${pack.powers.length} Powers unlocked in ${pack.title}!`);
-          speak(`${pw.name} activated! ${pw.fact}`, 'all_powers');
+          speak(`${pw.name} activated! ${pw.fact}`, pClip);
         } else {
           playTone(pw.tone || idx + 2, 0.42, pack.id === 'world-rhythms' ? 'bell' : 'marimba');
           showToast(`⚡ ${pw.name} activated!`);
-          speak(`${pw.name} activated! ${pw.fact}`, 'power_activated');
+          speak(`${pw.name} activated! ${pw.fact}`, pClip);
         }
         renderWorkspace();
       });
@@ -983,14 +994,14 @@
     verdict.id = 'pack-challenge-verdict';
     verdict.style.margin = '0.35rem 0 0';
     verdict.style.fontWeight = '700';
-    pack.challenge.options.forEach((opt) => {
+    pack.challenge.options.forEach((opt, optIdx) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = opt.label;
       b.addEventListener('click', () => {
         playTone(6);
         verdict.textContent = `✨ ${personal(opt.reply)}`;
-        speak(opt.reply);
+        speak(opt.reply, packClip(pack.id, `reply_${optIdx}`));
       });
       qBtns.appendChild(b);
     });
@@ -1026,7 +1037,7 @@
     readBtn.textContent = '🔊 Read Aloud';
     readBtn.addEventListener('click', () => {
       playTone(4);
-      speak(`${ch.heading}. ${ch.text}`, state.chapterIndex === 0 ? `pack_${pack.id}` : null);
+      speak(`${ch.heading}. ${ch.text}`, packClip(pack.id, `chapter_${state.chapterIndex}`));
     });
     const stopBtn = document.createElement('button');
     stopBtn.type = 'button';
