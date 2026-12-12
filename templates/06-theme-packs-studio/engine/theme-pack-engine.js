@@ -438,9 +438,17 @@
     try {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
-        if (!preferredVoice) pickWarmVoice();
+        const bcpMap = { en: 'en-US', es: 'es-ES', zh: 'zh-TW', pt: 'pt-BR', fr: 'fr-FR' };
+        const targetLang = bcpMap[state.lang] || 'en-US';
+        const prefix = targetLang.slice(0, 2).toLowerCase();
+        const voices = window.speechSynthesis.getVoices() || [];
+        const langVoice =
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix) && /Natural|Neural|Enhanced|Premium|Samantha|Meijia|Paulina|Luciana/i.test(v.name)) ||
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
+          preferredVoice;
         const u = new SpeechSynthesisUtterance(cleanText);
-        if (preferredVoice) u.voice = preferredVoice;
+        u.lang = targetLang;
+        if (langVoice) u.voice = langVoice;
         u.rate = state.playMode === 'toddler' ? 0.88 : 0.95;
         u.pitch = 1.0;
         window.speechSynthesis.speak(u);
@@ -451,12 +459,13 @@
   const hubTtsAudioCache = new Map();
   function speakViaLocalKokoro(cleanText, myGen) {
     if (myGen !== speechGen || !state.soundEnabled || !cleanText) return;
-    const onHub = location.pathname.startsWith('/packs/') || location.pathname.startsWith('/kids/') || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+    const onHub = location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.hostname.endsWith('.ts.net');
     if (!onHub) {
       speakBrowserFallback(cleanText, myGen);
       return;
     }
-    const cached = hubTtsAudioCache.get(cleanText);
+    const cacheKey = `${state.lang || 'en'}|${cleanText}`;
+    const cached = hubTtsAudioCache.get(cacheKey);
     if (cached) {
       const a = new Audio(cached);
       a.volume = 0.94;
@@ -477,13 +486,13 @@
     fetch('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: cleanText, voice: 'af_heart', speed })
+      body: JSON.stringify({ text: cleanText, voice: 'af_heart', lang: state.lang === 'zh' ? 'zh-tw' : (state.lang || 'en'), speed })
     })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => {
         if (myGen !== speechGen || !state.soundEnabled) return;
         if (d && d.ok && d.audioDataUrl) {
-          hubTtsAudioCache.set(cleanText, d.audioDataUrl);
+          hubTtsAudioCache.set(cacheKey, d.audioDataUrl);
           const a = new Audio(d.audioDataUrl);
           a.volume = 0.94;
           activeVoiceAudio = a;
@@ -509,7 +518,19 @@
   }
 
   function packClip(packId, key) {
-    return `./audio/packs/${packId}/${key}.mp3`;
+    const base = `./audio/packs/${packId}/${key}.mp3`;
+    if (key && (key.startsWith('chapter_') || key.startsWith('reply_'))) {
+      const p1Slug = slugAudio(state.p1);
+      const p2Slug = slugAudio(state.p2);
+      const isCustom = p1Slug && p1Slug !== 'explorer_1' && p1Slug !== 'explorer';
+      if (isCustom) {
+        const nameSlug = state.playMode === 'coop' && p2Slug && p2Slug !== 'explorer_2'
+          ? `${p1Slug}_${p2Slug}`
+          : p1Slug;
+        return `./audio/packs_named/${nameSlug}/${packId}/${key}.mp3`;
+      }
+    }
+    return base;
   }
 
   function speak(text, clipKey = null, onEnded = null) {
@@ -519,26 +540,40 @@
     stopSpeech();
     const myGen = speechGen;
 
-    // Studio-First Playback: always prefer warm pre-baked Kokoro-82M af_heart MP3 clips!
+    // Studio-First Playback: try personalized studio MP3 first, then generic studio MP3, then local Hub Kokoro-82M!
     const src = clipKey ? (clipKey.startsWith('./') ? clipKey : STUDIO_AUDIO_CLIPS[clipKey]) : null;
+    const playAudioUrl = (url, onFail) => {
+      const audio = new Audio(url);
+      audio.volume = 0.94;
+      activeVoiceAudio = audio;
+      let fellBack = false;
+      const failOnce = () => {
+        if (fellBack || myGen !== speechGen) return;
+        fellBack = true;
+        if (activeVoiceAudio === audio) activeVoiceAudio = null;
+        onFail();
+      };
+      audio.onended = () => {
+        if (activeVoiceAudio === audio) activeVoiceAudio = null;
+        if (onEnded && myGen === speechGen) onEnded();
+      };
+      audio.onerror = failOnce;
+      audio.play().catch(failOnce);
+    };
+
     if (src) {
       try {
-        const audio = new Audio(src);
-        audio.volume = 0.94;
-        activeVoiceAudio = audio;
-        let fellBack = false;
-        const failOnce = () => {
-          if (fellBack || myGen !== speechGen) return;
-          fellBack = true;
-          if (activeVoiceAudio === audio) activeVoiceAudio = null;
-          if (clean) speakViaLocalKokoro(clean, myGen);
-        };
-        audio.onended = () => {
-          if (activeVoiceAudio === audio) activeVoiceAudio = null;
-          if (onEnded && myGen === speechGen) onEnded();
-        };
-        audio.onerror = failOnce;
-        audio.play().catch(failOnce);
+        const fallbackGeneric = src.includes('/packs_named/')
+          ? src.replace(/\/packs_named\/[^/]+\//, '/packs/')
+          : null;
+        playAudioUrl(src, () => {
+          const onHub = location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.hostname.endsWith('.ts.net');
+          if (fallbackGeneric && !onHub) {
+            playAudioUrl(fallbackGeneric, () => { if (clean) speakViaLocalKokoro(clean, myGen); });
+          } else if (clean) {
+            speakViaLocalKokoro(clean, myGen);
+          }
+        });
         return;
       } catch {
         // Fall through cleanly
@@ -1475,6 +1510,7 @@
         try { window.localStorage.setItem('sovereign_lang_v1', state.lang); } catch {}
         syncLang();
         playTone(5);
+        try { new Audio(`./audio/arcade/lang_${state.lang}.mp3`).play().catch(() => {}); } catch {}
         showToast(TOASTS[state.lang]);
         if (state.activePackId) renderWorkspace();
         else renderLauncher();
