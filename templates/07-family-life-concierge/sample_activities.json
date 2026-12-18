@@ -1,0 +1,72 @@
+{
+  "catalog_name": "Community Sample Activities (Customize for Your Neighborhood)",
+  "city_agnostic": true,
+  "items": [
+    {
+      "id": "act_nature_explorers",
+      "name": "Neighborhood Nature Center Day Camp",
+      "kind": "summer",
+      "age_band": "Ages 5-10",
+      "neighborhood": "North Trail Park",
+      "hours": "9:00 AM - 3:00 PM",
+      "cost_display": "$295 / week",
+      "registration_opens": "First Monday of March at 9:00 AM",
+      "why_great": "Hands-on creek exploration, bug journals, and tree-fort engineering with zero screens."
+    },
+    {
+      "id": "act_swim_lessons",
+      "name": "Community Rec Center Youth Swim Lessons",
+      "kind": "weekly",
+      "age_band": "Ages 4-9",
+      "neighborhood": "Central Community Pool",
+      "hours": "Saturdays 9:30 AM - 10:15 AM",
+      "cost_display": "$85 / 8-week session",
+      "registration_opens": "Opens at 9:00 AM (fills in 3 minutes)",
+      "why_great": "Warm indoor pool, small 4:1 swimmer-to-instructor ratio, great confidence builder."
+    },
+    {
+      "id": "act_library_robotics",
+      "name": "Public Library School-Off LEGO & Simple Machines Lab",
+      "kind": "dayoff",
+      "age_band": "Ages 6-11",
+      "neighborhood": "Main Branch Makerspace",
+      "hours": "10:00 AM - 2:00 PM",
+      "cost_display": "Free (registration required)",
+      "registration_opens": "Two weeks before each school holiday at 9:00 AM",
+      "why_great": "Free indoor school-break coverage where kids build cardboard bridges and pulley towers."
+    },
+    {
+      "id": "act_neighborhood_soccer",
+      "name": "Saturday Morning Community Soccer",
+      "kind": "weekly",
+      "age_band": "Ages 5-10",
+      "neighborhood": "Meadow Field",
+      "hours": "Saturdays 10:30 AM - 11:30 AM",
+      "cost_display": "$70 / season",
+      "registration_opens": "Rolling open until teams fill",
+      "why_great": "Low-pressure neighborhood teams with easy parent carpool coordination."
+    },
+    {
+      "id": "act_botanical_art",
+      "name": "Greenhouse Watercolor & Clay School-Break Studio",
+      "kind": "dayoff",
+      "age_band": "Ages 4-9",
+      "neighborhood": "Conservatory Courtyard",
+      "hours": "9:00 AM - 3:00 PM",
+      "cost_display": "$95 / day",
+      "registration_opens": "Opens one month prior at 9:00 AM",
+      "why_great": "Warm, sunlit indoor option for cold or rainy school-off days."
+    },
+    {
+      "id": "act_science_museum_saturday",
+      "name": "Hands-On Discovery Museum Rainy-Day Outing",
+      "kind": "outing",
+      "age_band": "All Ages",
+      "neighborhood": "Downtown Waterfront",
+      "hours": "9:30 AM - 5:00 PM",
+      "cost_display": "Library Pass / Family Membership",
+      "registration_opens": "No rush — reserve free library pass ahead",
+      "why_great": "Water tables, giant pendulum, and quiet reading nook for all-ages weekend resets."
+    }
+  ]
+}

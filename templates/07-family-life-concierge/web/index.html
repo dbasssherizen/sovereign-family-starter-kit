@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en" data-posture="parchment">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Family Life Concierge · Calm Everyday Helper</title>
+  <style>
+    :root,
+    [data-posture="parchment"] {
+      --bg: #FAF8F4;
+      --card: #ffffff;
+      --soft: #f2ede3;
+      --border: #ddd4c3;
+      --text: #1c1917;
+      --muted: #57534e;
+      --brand: #2d5a3d;
+      --brand-contrast: #ffffff;
+      --accent: #d97706;
+      --accent-soft: #fef3c7;
+      --ok-soft: #e6f2ea;
+      --warn: #b91c1c;
+    }
+    [data-posture="sunset"] {
+      --bg: #1f1712;
+      --card: #2c211a;
+      --soft: #382a21;
+      --border: #4e3b2e;
+      --text: #f7ead9;
+      --muted: #d6bfa5;
+      --brand: #d97706;
+      --brand-contrast: #1f1712;
+      --accent: #f59e0b;
+      --accent-soft: #3d2c15;
+      --ok-soft: #243328;
+      --warn: #fca5a5;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 19px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1, h2, h3 {
+      margin: 0;
+      font-family: Georgia, "Iowan Old Style", serif;
+    }
+    h1 { font-size: 1.35rem; color: var(--brand); }
+    h2 { font-size: 1.15rem; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: var(--ok-soft);
+      border: 1px solid var(--brand);
+      color: var(--text);
+    }
+    .door-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 680px) {
+      .door-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    button {
+      min-height: 56px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    button.primary {
+      background: var(--brand);
+      color: var(--brand-contrast);
+      border-color: var(--brand);
+    }
+    button.accent {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    button.door-btn {
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      padding: 16px;
+      min-height: 88px;
+      width: 100%;
+    }
+    button.door-btn.active {
+      border-color: var(--brand);
+      background: var(--ok-soft);
+    }
+    .door-sub {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--muted);
+      line-height: 1.38;
+    }
+    input[type="text"], input[type="date"], textarea, select {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      margin-top: 6px;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .item-box {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      word-break: break-word;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+    .hidden { display: none !important; }
+    .risk-high { border-left: 5px solid var(--warn); }
+    .risk-warn { border-left: 5px solid var(--accent); }
+    .risk-safe { border-left: 5px solid var(--brand); }
+    @media print {
+      header, #welcome-hero, #door-picker, .no-print { display: none !important; }
+      .card { border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Family Life Concierge</h1>
+        <div class="muted">Calm Everyday Helper · Private to your home</div>
+      </div>
+      <div class="btn-row" style="margin-top:0;">
+        <span class="pill">Private &amp; Offline</span>
+        <button id="theme-toggle-btn" type="button">Warm Evening Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Gift: Calm Hospitality Rule of 1 + 2 -->
+    <section class="card" id="welcome-hero">
+      <div class="card-head">
+        <h2 id="hero-greeting">Take a breath — one calm helper at a time</h2>
+      </div>
+      <p class="muted" style="margin:0;">
+        Everything here stays privately on your device with zero ads, zero logins, and zero subscriptions. Pick just the one helper that makes today lighter.
+      </p>
+    </section>
+
+    <!-- 4 Clear Single-Focus Doors -->
+    <section class="card" id="door-picker">
+      <div class="card-head">
+        <h2>What would help most right now?</h2>
+        <span class="muted" id="focus-status">Pick one below</span>
+      </div>
+      <div class="door-grid">
+        <button type="button" class="door-btn" data-open-ws="ws-chat-sieve">
+          <span>Quiet a Busy Parent Group Chat</span>
+          <span class="door-sub">Strip chatter &amp; pull out real dates, dismissals, and playdates.</span>
+        </button>
+        <button type="button" class="door-btn" data-open-ws="ws-camp-prep">
+          <span>Beat the 9:00 AM Camp &amp; Activity Rush</span>
+          <span class="door-sub">Browse local options, copy your 4-Pillar sheet, and set an 8:45 AM alarm.</span>
+        </button>
+        <button type="button" class="door-btn" data-open-ws="ws-playdates">
+          <span>Draft a Warm Playdate or Carpool Note</span>
+          <span class="door-sub">Instant short text, group chat, and email drafts + calendar hold.</span>
+        </button>
+        <button type="button" class="door-btn" data-open-ws="ws-care-safety">
+          <span>Babysitter Card &amp; Scam Text Check</span>
+          <span class="door-sub">Printable 1-page sitter handoff plus a private check for weird texts.</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- WORKSPACE 1: Group-Chat Noise Sieve -->
+    <section class="card hidden open-workspace" id="ws-chat-sieve">
+      <div class="card-head">
+        <h2>Quiet a Busy Parent Group Chat</h2>
+        <button type="button" class="close-ws-btn no-print">Done</button>
+      </div>
+      <p class="muted" style="margin-top:0;">
+        Paste a long parent thread or chat export below. Thank-yous and emojis are quietly set aside, phone numbers are hidden, and real dates get 1-tap calendar holds.
+      </p>
+      <label for="sieve-input" class="muted">Paste group chat messages</label>
+      <textarea id="sieve-input" placeholder="e.g., Early dismissal Friday at 12:15 PM! / Thanks! / Playdate at the park Saturday 10am..."></textarea>
+      <div class="btn-row">
+        <button id="run-sieve-btn" type="button" class="primary">Pull Out Real Dates &amp; Playdates</button>
+      </div>
+      <div id="sieve-status" class="muted" style="margin-top:8px;"></div>
+      <div id="sieve-results" class="list-stack"></div>
+    </section>
+
+    <!-- WORKSPACE 2: 8:59 AM Camp & Activity Prep -->
+    <section class="card hidden open-workspace" id="ws-camp-prep">
+      <div class="card-head">
+        <h2>Beat the 9:00 AM Camp &amp; Activity Rush</h2>
+        <button type="button" class="close-ws-btn no-print">Done</button>
+      </div>
+      <div class="item-box">
+        <div style="font-weight:700;">Your 4-Pillar Quick-Copy Registration Packet</div>
+        <div class="muted">Fill once so at 8:59 AM you never scramble for pickup numbers or allergy notes.</div>
+        <div class="grid-2" style="margin-top:8px;">
+          <input id="pkt-parents" type="text" placeholder="Parent contacts" />
+          <input id="pkt-children" type="text" placeholder="Child name, age & grade" />
+          <input id="pkt-medical" type="text" placeholder="Allergies / medical notes" />
+          <input id="pkt-pickup" type="text" placeholder="Authorized pickup contact" />
+        </div>
+        <div class="btn-row">
+          <button id="save-pkt-btn" type="button">Save Privately</button>
+          <button id="copy-pkt-btn" type="button" class="primary">Copy 8:59 AM Packet</button>
+        </div>
+        <div id="pkt-status" class="muted" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <input id="act-query" type="text" placeholder="Search swim, nature, soccer, library..." />
+        <select id="act-kind">
+          <option value="">All Community Activities</option>
+          <option value="summer">Summer Camps</option>
+          <option value="dayoff">School-Off Days</option>
+          <option value="weekly">Weekly Classes</option>
+          <option value="outing">Family Outings</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button id="act-search-btn" type="button" class="primary">Filter Activities</button>
+      </div>
+      <div id="act-status" class="muted" style="margin-top:6px;"></div>
+      <div id="act-list" class="list-stack"></div>
+    </section>
+
+    <!-- WORKSPACE 3: Playdate & Carpool Composer -->
+    <section class="card hidden open-workspace" id="ws-playdates">
+      <div class="card-head">
+        <h2>Draft a Warm Playdate or Carpool Note</h2>
+        <button type="button" class="close-ws-btn no-print">Done</button>
+      </div>
+      <div class="grid-2">
+        <input id="pd-title" type="text" placeholder="e.g., Saturday Playground Meetup" />
+        <input id="pd-when" type="text" placeholder="e.g., Saturday at 10:00 AM" />
+      </div>
+      <div class="grid-2">
+        <input id="pd-location" type="text" placeholder="e.g., Meadow Park Playground" />
+        <input id="pd-notes" type="text" placeholder="Optional note (e.g., bringing extra sidewalk chalk)" />
+      </div>
+      <div class="btn-row">
+        <button id="pd-draft-btn" type="button" class="primary">Draft 3 Gentle Lengths</button>
+      </div>
+      <div id="pd-status" class="muted" style="margin-top:6px;"></div>
+      <div id="pd-results" class="list-stack"></div>
+    </section>
+
+    <!-- WORKSPACE 4: Babysitter Handoff Card & Offline Anti-Scam Checker -->
+    <section class="card hidden open-workspace" id="ws-care-safety">
+      <div class="card-head">
+        <h2>Babysitter Handoff Card &amp; Scam Checker</h2>
+        <div class="btn-row no-print" style="margin-top:0;">
+          <button id="print-sitter-btn" type="button" class="accent">Print Sitter Card</button>
+          <button type="button" class="close-ws-btn">Done</button>
+        </div>
+      </div>
+      <div class="item-box">
+        <div style="font-weight:700;">1-Page Printable Babysitter / Caregiver Card</div>
+        <input id="sit-address" type="text" placeholder="Home address & cross street" />
+        <input id="sit-parents" type="text" placeholder="Parent mobile numbers" />
+        <textarea id="sit-bedtime" placeholder="Bedtime rhythm, dinner notes & comfort items"></textarea>
+        <textarea id="sit-meds" placeholder="Allergies, medications & special notes"></textarea>
+        <textarea id="sit-emergency" placeholder="Calm emergency steps & nearby backup adult"></textarea>
+        <div class="btn-row no-print">
+          <button id="save-sitter-btn" type="button" class="primary">Save Sitter Card Privately</button>
+        </div>
+        <div id="sit-status" class="muted no-print" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="item-box no-print" style="margin-top:14px;">
+        <div style="font-weight:700;">Check a Suspicious Text or Link</div>
+        <div class="muted">Paste any weird delivery, toll, or account-warning message for an instant private check.</div>
+        <textarea id="scam-input" placeholder="Paste suspicious text message or link here..."></textarea>
+        <div class="btn-row">
+          <button id="run-scam-btn" type="button" class="primary">Check Safety Privately</button>
+        </div>
+        <div id="scam-result" class="list-stack"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const el = (id) => document.getElementById(id);
+      const WORKSPACES = ["ws-chat-sieve", "ws-camp-prep", "ws-playdates", "ws-care-safety"];
+      let activeWs = null;
+      let serverOnline = false;
+
+      const hr = new Date().getHours();
+      el("hero-greeting").textContent = hr < 11
+        ? "Good morning — pick just what helps today"
+        : (hr < 18 ? "Quiet midday check-in — one calm helper at a time" : "Quiet evening mode — keep tonight simple");
+
+      function closeAllWorkspaces() {
+        for (const wid of WORKSPACES) el(wid).classList.add("hidden");
+        document.querySelectorAll(".door-btn").forEach((b) => b.classList.remove("active"));
+        activeWs = null;
+        el("focus-status").textContent = "Pick one below";
+      }
+
+      function openWorkspace(wid) {
+        const same = activeWs === wid;
+        closeAllWorkspaces();
+        if (same) return;
+        el(wid).classList.remove("hidden");
+        activeWs = wid;
+        document.querySelectorAll(".door-btn").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-open-ws") === wid);
+        });
+        el("focus-status").textContent = "1 helper open";
+        if (wid === "ws-camp-prep") loadActivities();
+        if (wid === "ws-care-safety") loadSitterCard();
+      }
+
+      function downloadIcs(name, content) {
+        if (!content) return;
+        const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = (name || "family_reminder").replace(/[^a-z0-9_-]+/gi, "_") + ".ics";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function copyQuietly(text, targetEl, msg) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+          targetEl.textContent = msg;
+        } catch (_e) {
+          targetEl.textContent = msg;
+        }
+      }
+
+      // Probe whether local Python server.py is running (falls back cleanly to in-browser mode on static preview)
+      fetch("/api/health").then((r) => r.ok ? r.json() : null).then((d) => {
+        serverOnline = Boolean(d && d.ok);
+      }).catch(() => { serverOnline = false; });
+
+      document.querySelectorAll(".door-btn").forEach((btn) => {
+        btn.addEventListener("click", () => openWorkspace(btn.getAttribute("data-open-ws")));
+      });
+      document.querySelectorAll(".close-ws-btn").forEach((btn) => {
+        btn.addEventListener("click", closeAllWorkspaces);
+      });
+
+      el("theme-toggle-btn").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-posture");
+        const nxt = cur === "sunset" ? "parchment" : "sunset";
+        document.documentElement.setAttribute("data-posture", nxt);
+        el("theme-toggle-btn").textContent = nxt === "sunset" ? "Daytime Parchment" : "Warm Evening Mode";
+      });
+
+      function buildFallbackIcs(title, desc) {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        const day = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate());
+        return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTART:" + day + "T084500\r\nDTEND:" + day + "T091000\r\nSUMMARY:" + title + "\r\nDESCRIPTION:" + (desc || "") + "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+      }
+
+      el("run-sieve-btn").addEventListener("click", async () => {
+        const text = el("sieve-input").value;
+        el("sieve-status").textContent = "Sorting real dates from chatter...";
+        let data = null;
+        if (serverOnline) {
+          const resp = await fetch("/api/sieve", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+          });
+          data = await resp.json();
+        } else {
+          const lines = text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+          const mustAct = [];
+          const playdates = [];
+          let silenced = 0;
+          for (const ln of lines) {
+            if (/^(thanks|ok|okay|lol|haha|so cute|sounds good|will do|\W)+$/i.test(ln)) { silenced++; continue; }
+            if (/playdate|playground|park|birthday/i.test(ln)) {
+              playdates.push({ title: "Playdate / Gathering", when: "See note", summary: ln, ics_content: buildFallbackIcs("Playdate", ln) });
+            } else if (/dismissal|carpool|camp|register|deadline|friday|saturday|am|pm/i.test(ln)) {
+              mustAct.push({ title: "School / Activity Item", when: "Check date", summary: ln, ics_content: buildFallbackIcs("School Action", ln) });
+            } else { silenced++; }
+          }
+          data = {
+            ok: true,
+            headline: "Found " + mustAct.length + " must-act item(s) and " + playdates.length + " playdate note(s) — quietly set aside " + silenced + " chatter message(s).",
+            must_act: mustAct,
+            playdates,
+            silenced_count: silenced,
+          };
+        }
+        el("sieve-status").textContent = data.headline || "Done.";
+        const wrap = el("sieve-results");
+        wrap.textContent = "";
+        for (const [label, arr] of [["Must-Act Items", data.must_act || []], ["Playdates & Gatherings", data.playdates || []]]) {
+          if (!arr.length) continue;
+          const h = document.createElement("div");
+          h.style.fontWeight = "700";
+          h.textContent = label + " (" + arr.length + ")";
+          wrap.appendChild(h);
+          for (const it of arr) {
+            const box = document.createElement("div");
+            box.className = "item-box";
+            const t = document.createElement("div");
+            t.style.fontWeight = "700";
+            t.textContent = it.title + (it.when ? " · " + it.when : "");
+            const s = document.createElement("div");
+            s.className = "muted";
+            s.textContent = it.summary || "";
+            const row = document.createElement("div");
+            row.className = "btn-row";
+            if (it.ics_content) {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.textContent = "Add to Calendar (.ics)";
+              b.addEventListener("click", () => downloadIcs(it.title, it.ics_content));
+              row.appendChild(b);
+            }
+            box.appendChild(t);
+            box.appendChild(s);
+            box.appendChild(row);
+            wrap.appendChild(box);
+          }
+        }
+      });
+
+      async function loadActivities() {
+        const q = el("act-query").value.trim();
+        const kind = el("act-kind").value;
+        let items = [];
+        let pkt = null;
+        if (serverOnline) {
+          const resp = await fetch("/api/activities?q=" + encodeURIComponent(q) + "&kind=" + encodeURIComponent(kind));
+          const data = await resp.json();
+          items = data.items || [];
+          pkt = data.packet || null;
+        } else {
+          try {
+            const resp = await fetch("../sample_activities.json");
+            const raw = await resp.json();
+            items = (raw.items || []).filter((it) => (!kind || it.kind === kind) && (!q || JSON.stringify(it).toLowerCase().includes(q.toLowerCase())));
+          } catch (_e) {
+            items = [];
+          }
+        }
+        if (pkt) {
+          el("pkt-parents").value = pkt.parents || "";
+          el("pkt-children").value = pkt.children || "";
+          el("pkt-medical").value = pkt.medical_allergy || "";
+          el("pkt-pickup").value = pkt.authorized_pickup || "";
+        }
+        el("act-status").textContent = "Showing " + items.length + " community activity option(s).";
+        const list = el("act-list");
+        list.textContent = "";
+        for (const it of items) {
+          const box = document.createElement("div");
+          box.className = "item-box";
+          const t = document.createElement("div");
+          t.style.fontWeight = "700";
+          t.textContent = it.name + " · " + (it.neighborhood || "");
+          const m = document.createElement("div");
+          m.className = "muted";
+          m.textContent = [it.age_band, it.hours, it.cost_display, it.registration_opens].filter(Boolean).join(" · ");
+          const w = document.createElement("div");
+          w.style.marginTop = "4px";
+          w.textContent = it.why_great || "";
+          const row = document.createElement("div");
+          row.className = "btn-row";
+          const wb = document.createElement("button");
+          wb.type = "button";
+          wb.className = "accent";
+          wb.textContent = "Watch Spot + 8:45 AM Alarm (.ics)";
+          wb.addEventListener("click", async () => {
+            if (serverOnline) {
+              const wr = await fetch("/api/watches", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: it.name }),
+              });
+              const wd = await wr.json();
+              if (wd.alarm_ics) downloadIcs("prep_" + it.name, wd.alarm_ics);
+            } else {
+              downloadIcs("prep_" + it.name, buildFallbackIcs("8:45 AM Prep: " + it.name, it.registration_opens || ""));
+            }
+            el("act-status").textContent = "Saved watch & downloaded 8:45 AM calendar heads-up for " + it.name + ".";
+          });
+          row.appendChild(wb);
+          box.appendChild(t);
+          box.appendChild(m);
+          box.appendChild(w);
+          box.appendChild(row);
+          list.appendChild(box);
+        }
+      }
+
+      el("act-search-btn").addEventListener("click", loadActivities);
+      el("save-pkt-btn").addEventListener("click", async () => {
+        const payload = {
+          parents: el("pkt-parents").value,
+          children: el("pkt-children").value,
+          medical_allergy: el("pkt-medical").value,
+          authorized_pickup: el("pkt-pickup").value,
+        };
+        if (serverOnline) {
+          await fetch("/api/packet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        } else {
+          localStorage.setItem("open_concierge_packet", JSON.stringify(payload));
+        }
+        el("pkt-status").textContent = "Saved privately on this device.";
+      });
+      el("copy-pkt-btn").addEventListener("click", () => {
+        const txt = [
+          "Parents: " + el("pkt-parents").value,
+          "Children: " + el("pkt-children").value,
+          "Medical / Allergies: " + el("pkt-medical").value,
+          "Authorized Pickup: " + el("pkt-pickup").value,
+        ].join("\n");
+        copyQuietly(txt, el("pkt-status"), "4-Pillar Registration Packet copied — ready to paste at 9:00 AM.");
+      });
+
+      el("pd-draft-btn").addEventListener("click", async () => {
+        const title = el("pd-title").value.trim();
+        const when = el("pd-when").value.trim() || "this weekend";
+        const location = el("pd-location").value.trim() || "the neighborhood park";
+        const notes = el("pd-notes").value.trim();
+        if (!title) {
+          el("pd-status").textContent = "Add a short title first.";
+          return;
+        }
+        let data = null;
+        if (serverOnline) {
+          const resp = await fetch("/api/playdate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, when, location, notes }),
+          });
+          data = await resp.json();
+        } else {
+          data = {
+            ok: true,
+            drafts: {
+              sms_short: "Hi! Thinking of " + title + " at " + location + " (" + when + "). Would love to see you there!",
+              whatsapp_pod: "Hi friends! Putting together " + title + " at " + location + " (" + when + "). " + (notes ? notes + " " : "") + "Drop in whenever works, and reply if anyone wants to carpool!",
+              email_full: "Subject: " + title + " (" + when + ")\n\nHi everyone,\n\nWe would love to get the kids together for " + title + " at " + location + " (" + when + ").\n\nWarmly,\nOur Family",
+            },
+            ics_content: buildFallbackIcs(title, location),
+          };
+        }
+        el("pd-status").textContent = "Three gentle drafts ready — nothing is sent automatically.";
+        const wrap = el("pd-results");
+        wrap.textContent = "";
+        for (const [lbl, txt] of [["Short Text", data.drafts.sms_short], ["Group Chat", data.drafts.whatsapp_pod], ["Warm Email", data.drafts.email_full]]) {
+          const box = document.createElement("div");
+          box.className = "item-box";
+          const h = document.createElement("div");
+          h.style.fontWeight = "700";
+          h.textContent = lbl;
+          const p = document.createElement("div");
+          p.style.whiteSpace = "pre-wrap";
+          p.style.marginTop = "4px";
+          p.textContent = txt;
+          const row = document.createElement("div");
+          row.className = "btn-row";
+          const cb = document.createElement("button");
+          cb.type = "button";
+          cb.textContent = "Copy " + lbl;
+          cb.addEventListener("click", () => copyQuietly(txt, el("pd-status"), lbl + " copied."));
+          row.appendChild(cb);
+          box.appendChild(h);
+          box.appendChild(p);
+          box.appendChild(row);
+          wrap.appendChild(box);
+        }
+        if (data.ics_content) {
+          const ib = document.createElement("button");
+          ib.type = "button";
+          ib.className = "accent";
+          ib.textContent = "Download Calendar Hold (.ics)";
+          ib.addEventListener("click", () => downloadIcs("playdate_" + title, data.ics_content));
+          wrap.appendChild(ib);
+        }
+      });
+
+      async function loadSitterCard() {
+        let card = null;
+        if (serverOnline) {
+          const resp = await fetch("/api/sitter-card");
+          const data = await resp.json();
+          card = data.card || null;
+        } else {
+          try { card = JSON.parse(localStorage.getItem("open_concierge_sitter") || "null"); } catch (_e) {}
+        }
+        if (card) {
+          el("sit-address").value = card.home_address || "";
+          el("sit-parents").value = card.parent_contacts || "";
+          el("sit-bedtime").value = card.bedtime_rhythm || "";
+          el("sit-meds").value = card.allergies_and_meds || "";
+          el("sit-emergency").value = card.emergency_steps || "";
+        }
+      }
+
+      el("save-sitter-btn").addEventListener("click", async () => {
+        const payload = {
+          home_address: el("sit-address").value,
+          parent_contacts: el("sit-parents").value,
+          bedtime_rhythm: el("sit-bedtime").value,
+          allergies_and_meds: el("sit-meds").value,
+          emergency_steps: el("sit-emergency").value,
+        };
+        if (serverOnline) {
+          await fetch("/api/sitter-card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        } else {
+          localStorage.setItem("open_concierge_sitter", JSON.stringify(payload));
+        }
+        el("sit-status").textContent = "Babysitter card saved privately on this device.";
+      });
+      el("print-sitter-btn").addEventListener("click", () => window.print());
+
+      el("run-scam-btn").addEventListener("click", async () => {
+        const msg = el("scam-input").value.trim();
+        const wrap = el("scam-result");
+        wrap.textContent = "";
+        if (!msg) return;
+        let data = null;
+        if (serverOnline) {
+          const resp = await fetch("/api/scam-check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: msg }),
+          });
+          data = await resp.json();
+        } else {
+          const suspicious = /(usps|unpaid toll|gift card|account.*suspended|24 hours|one-time code)/i.test(msg);
+          data = suspicious
+            ? { verdict: "HIGH_SCAM_RISK", headline: "Strong scam warning signs — safely ignore or delete", guidance: "Do not tap any links or reply.", reasons: ["Matches common urgent delivery, toll, or account-suspension scam language."] }
+            : { verdict: "SAFE_LOOKING", headline: "No common scam red flags spotted", guidance: "Always double-check unexpected payment requests by phone.", reasons: [] };
+        }
+        const box = document.createElement("div");
+        const cls = data.verdict === "HIGH_SCAM_RISK" ? "risk-high" : (data.verdict === "PAUSE_AND_VERIFY" ? "risk-warn" : "risk-safe");
+        box.className = "item-box " + cls;
+        const h = document.createElement("div");
+        h.style.fontWeight = "700";
+        h.textContent = data.headline;
+        const g = document.createElement("div");
+        g.style.marginTop = "4px";
+        g.textContent = data.guidance;
+        box.appendChild(h);
+        box.appendChild(g);
+        for (const r of data.reasons || []) {
+          const p = document.createElement("div");
+          p.className = "muted";
+          p.style.marginTop = "4px";
+          p.textContent = "• " + r;
+          box.appendChild(p);
+        }
+        wrap.appendChild(box);
+      });
+    })();
+  </script>
+</body>
+</html>
