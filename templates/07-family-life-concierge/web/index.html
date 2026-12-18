@@ -256,9 +256,12 @@
         <button type="button" class="close-ws-btn no-print">Done</button>
       </div>
       <p class="muted" style="margin-top:0;">
-        Paste a long parent thread or chat export below. Thank-yous and emojis are quietly set aside, phone numbers are hidden, and real dates get 1-tap calendar holds.
+        Paste a long parent thread or upload a WhatsApp <strong>Export Chat</strong> (.txt or .zip, Without Media). Thank-yous and emojis are quietly set aside, phone numbers are hidden, and real dates get 1-tap calendar holds.
       </p>
-      <label for="sieve-input" class="muted">Paste group chat messages</label>
+      <label for="sieve-file-input" class="muted">Upload Export Chat (.txt or .zip)</label>
+      <input id="sieve-file-input" type="file" accept=".txt,.zip" style="margin-top:4px; margin-bottom:8px;" />
+      <div id="sieve-file-status" class="muted" style="font-size:0.82rem; margin-bottom:8px;"></div>
+      <label for="sieve-input" class="muted">Or paste group chat messages</label>
       <textarea id="sieve-input" placeholder="e.g., Early dismissal Friday at 12:15 PM! / Thanks! / Playdate at the park Saturday 10am..."></textarea>
       <div class="btn-row">
         <button id="run-sieve-btn" type="button" class="primary">Pull Out Real Dates &amp; Playdates</button>
@@ -367,6 +370,9 @@
       const WORKSPACES = ["ws-chat-sieve", "ws-camp-prep", "ws-playdates", "ws-care-safety"];
       let activeWs = null;
       let serverOnline = false;
+      let uploadB64 = "";
+      let uploadText = "";
+      let uploadName = "";
 
       const hr = new Date().getHours();
       el("hero-greeting").textContent = hr < 11
@@ -442,6 +448,39 @@
         return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTART:" + day + "T084500\r\nDTEND:" + day + "T091000\r\nSUMMARY:" + title + "\r\nDESCRIPTION:" + (desc || "") + "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
       }
 
+      el("sieve-file-input").addEventListener("change", (ev) => {
+        const file = ev.target && ev.target.files && ev.target.files[0];
+        if (!file) {
+          uploadB64 = "";
+          uploadText = "";
+          uploadName = "";
+          el("sieve-file-status").textContent = "";
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          uploadB64 = "";
+          uploadText = "";
+          uploadName = "";
+          el("sieve-file-status").textContent = "That file is over 5 MB — choose 'Without Media' when exporting from WhatsApp.";
+          return;
+        }
+        uploadName = file.name || "export.txt";
+        const isTxt = uploadName.toLowerCase().endsWith(".txt");
+        if (isTxt) {
+          const rTxt = new FileReader();
+          rTxt.onload = () => { uploadText = String(rTxt.result || ""); };
+          rTxt.readAsText(file);
+        } else {
+          uploadText = "";
+        }
+        const rB64 = new FileReader();
+        rB64.onload = () => {
+          uploadB64 = String(rB64.result || "");
+          el("sieve-file-status").textContent = "Ready to sort privately: " + uploadName;
+        };
+        rB64.readAsDataURL(file);
+      });
+
       el("run-sieve-btn").addEventListener("click", async () => {
         const text = el("sieve-input").value;
         el("sieve-status").textContent = "Sorting real dates from chatter...";
@@ -450,20 +489,30 @@
           const resp = await fetch("/api/sieve", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text }),
+            body: JSON.stringify({ text, export_file_b64: uploadB64, export_filename: uploadName }),
           });
           data = await resp.json();
+          if (!resp.ok || !data.ok) {
+            el("sieve-status").textContent = data.error || "Could not read that file.";
+            return;
+          }
         } else {
-          const lines = text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+          if (uploadName.toLowerCase().endsWith(".zip") && !uploadText) {
+            el("sieve-status").textContent = "Tip: Unzip _chat.txt inside your archive (or run the local companion script) to sort .zip files offline.";
+            return;
+          }
+          const combined = [text, uploadText].filter(Boolean).join("\n");
+          const lines = combined.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
           const mustAct = [];
           const playdates = [];
           let silenced = 0;
           for (const ln of lines) {
-            if (/^(thanks|ok|okay|lol|haha|so cute|sounds good|will do|\W)+$/i.test(ln)) { silenced++; continue; }
-            if (/playdate|playground|park|birthday/i.test(ln)) {
-              playdates.push({ title: "Playdate / Gathering", when: "See note", summary: ln, ics_content: buildFallbackIcs("Playdate", ln) });
-            } else if (/dismissal|carpool|camp|register|deadline|friday|saturday|am|pm/i.test(ln)) {
-              mustAct.push({ title: "School / Activity Item", when: "Check date", summary: ln, ics_content: buildFallbackIcs("School Action", ln) });
+            const cleanLn = ln.replace(/\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/g, "[phone hidden]").replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[email hidden]");
+            if (/^(thanks|ok|okay|lol|haha|so cute|sounds good|will do|<media omitted>|\W)+$/i.test(cleanLn)) { silenced++; continue; }
+            if (/playdate|playground|park|birthday/i.test(cleanLn)) {
+              playdates.push({ title: "Playdate / Gathering", when: "See note", summary: cleanLn, ics_content: buildFallbackIcs("Playdate", cleanLn) });
+            } else if (/dismissal|carpool|camp|register|deadline|friday|saturday|am|pm/i.test(cleanLn)) {
+              mustAct.push({ title: "School / Activity Item", when: "Check date", summary: cleanLn, ics_content: buildFallbackIcs("School Action", cleanLn) });
             } else { silenced++; }
           }
           data = {

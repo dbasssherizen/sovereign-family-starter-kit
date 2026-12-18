@@ -16,14 +16,17 @@ Helps any household anywhere in the world:
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import hashlib
+import io
 import json
 import mimetypes
 import posixpath
 import re
 import sqlite3
 import urllib.parse
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -83,6 +86,50 @@ RAW_IP_RE = re.compile(r"https?://\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?:/|$)", re.I
 
 def redact_contacts(text: str) -> str:
     return EMAIL_RE.sub("[email hidden]", PHONE_RE.sub("[phone hidden]", str(text or "")))
+
+
+def extract_export_text(*, filename: str = "", b64_payload: str = "") -> str:
+    """Safely extracts chat text from a WhatsApp Export Chat .txt or .zip file in memory."""
+    clean_b64 = str(b64_payload or "").strip()
+    if not clean_b64:
+        return ""
+    if "," in clean_b64 and clean_b64.lower().startswith("data:"):
+        clean_b64 = clean_b64.split(",", 1)[1]
+    if len(clean_b64) > 7 * 1024 * 1024:
+        raise ValueError("Uploaded file exceeds the 5 MB safety limit. Export 'Without Media'.")
+    raw = base64.b64decode(clean_b64, validate=False)
+    if len(raw) > 5 * 1024 * 1024:
+        raise ValueError("Uploaded file exceeds the 5 MB safety limit. Export 'Without Media'.")
+    low = str(filename or "").strip().lower()
+    if low.endswith(".zip") or raw[:4] == b"PK\x03\x04":
+        chunks: List[str] = []
+        total = 0
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
+                infos = [
+                    i for i in zf.infolist()
+                    if not i.is_dir() and Path(i.filename).name.lower().endswith(".txt")
+                    and not Path(i.filename).name.startswith("._") and "__MACOSX" not in i.filename
+                ]
+                infos.sort(key=lambda i: (0 if Path(i.filename).name.lower() == "_chat.txt" else 1, i.filename))
+                for info in infos[:5]:
+                    if info.file_size > 4 * 1024 * 1024:
+                        raise ValueError("Text inside .zip exceeds 4 MB safety limit.")
+                    chunk = zf.read(info.filename)[: (4 * 1024 * 1024) - total]
+                    total += len(chunk)
+                    txt = chunk.decode("utf-8", errors="replace").lstrip("\ufeff")
+                    if txt.strip():
+                        chunks.append(txt)
+                    if total >= 4 * 1024 * 1024:
+                        break
+        except zipfile.BadZipFile as exc:
+            raise ValueError("Uploaded .zip file is not a valid chat export.") from exc
+        if not chunks:
+            raise ValueError("No chat .txt file found inside that .zip archive.")
+        return "\n".join(chunks)
+    if low and not low.endswith(".txt"):
+        raise ValueError("Please upload a .txt or .zip chat export.")
+    return raw[: 4 * 1024 * 1024].decode("utf-8", errors="replace").lstrip("\ufeff")
 
 
 def build_ics(title: str, date_iso: str = "", start_hm: str = "08:45", duration_min: int = 25, description: str = "") -> str:
@@ -429,7 +476,13 @@ def build_handler(store: OpenFamilyConciergeStore):
             body = json.loads(self.rfile.read(clen).decode("utf-8")) if clen > 0 else {}
             try:
                 if self.path == "/api/sieve":
-                    self._send_json(sieve_group_chat(str(body.get("text") or "")))
+                    pasted = str(body.get("text") or "")
+                    uploaded = extract_export_text(
+                        filename=str(body.get("export_filename") or ""),
+                        b64_payload=str(body.get("export_file_b64") or ""),
+                    )
+                    combined = "\n".join(x for x in (pasted, uploaded) if x.strip())
+                    self._send_json(sieve_group_chat(combined))
                     return
                 if self.path == "/api/watches":
                     self._send_json(
